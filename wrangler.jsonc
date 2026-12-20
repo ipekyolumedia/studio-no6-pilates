@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "studio-no6-pilates",
+  "main": "dist/server/server.js",
+  "compatibility_date": "2025-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "assets": { "directory": "./dist/client", "binding": "ASSETS", "not_found_handling": "none" },
+  "vars": {
+    "MAIL_FROM_EMAIL": "bilgi@ipekyolumedia.com",
+    "MAIL_FROM_NAME": "Studio No:6 Pilates",
+    "SITE_URL": "https://studio-no6-pilates.berkakoglullc.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "studio-no6-db",
+      "database_id": "BURAYA_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "STORAGE", "bucket_name": "studio-no6-media" }]
+}
