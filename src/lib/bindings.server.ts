@@ -1,9 +1,8 @@
 import { env } from "cloudflare:workers";
-import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
+import type { D1Database } from "@cloudflare/workers-types";
 
 type AppEnv = {
   DB?: D1Database;
-  STORAGE?: R2Bucket;
   BREVO_API_KEY?: string;
   MAIL_FROM_EMAIL?: string;
   MAIL_FROM_NAME?: string;

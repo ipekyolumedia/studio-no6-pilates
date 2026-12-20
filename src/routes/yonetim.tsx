@@ -146,13 +146,31 @@ function Admin() {
   );
 }
 
+// Büyük görselleri yüklemeden önce tarayıcıda küçültür (en uzun kenar 2000 px, JPEG).
+async function shrink(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif") return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 900_000) return file;
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    for (const q of [0.85, 0.75, 0.65]) {
+      const blob: Blob | null = await new Promise((r) => c.toBlob(r, "image/jpeg", q));
+      if (blob && blob.size < 1_700_000) return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+    }
+  } catch { /* fall back to original */ }
+  return file;
+}
+
 function ImageField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const upload = async (file: File) => {
     setBusy(true); setErr("");
     const form = new FormData();
-    form.append("file", file);
+    form.append("file", await shrink(file));
     try {
       const r = await fetch("/api/upload", { method: "POST", body: form, credentials: "same-origin" });
       const j = (await r.json()) as { ok: boolean; url?: string; error?: string };

@@ -7,7 +7,7 @@ Hazırlayan: İpekyolu Media.
 - **Kod:** bu GitHub deposu (`main` = canlı).
 - **Barındırma:** Cloudflare Workers (React 19 + TanStack Start, sunucu tarafında render).
 - **Veritabanı:** Cloudflare D1 (`studio-no6-db`), şema `migrations/` klasöründe.
-- **Görseller:** yönetim panelinden yüklenen görseller Cloudflare R2'de (`studio-no6-media`).
+- **Görseller:** yönetim panelinden yüklenen görseller tarayıcıda küçültülüp D1'de (`media` tablosu) saklanır; R2 gerekmez.
 - **E-posta:** Brevo API, gönderen `bilgi@ipekyolumedia.com` (wrangler.jsonc `MAIL_FROM_EMAIL`).
 
 ## Sayfalar
@@ -23,16 +23,15 @@ Hazırlayan: İpekyolu Media.
 | `/sozlesme?id=` | Eğitmen sözleşmesi, PDF olarak indirilebilir |
 
 ## İlk kurulum (Cloudflare)
-1. **D1:** Cloudflare → Storage & Databases → D1 → *Create* → ad: `studio-no6-db`. Oluşan **Database ID**'yi `wrangler.jsonc` içindeki `BURAYA_D1_DATABASE_ID` yerine yazın.
-2. **R2:** R2 → *Create bucket* → ad: `studio-no6-media`.
-3. **Worker:** Workers & Pages → *Create* → *Import a repository* → bu depo.
+1. **D1:** Cloudflare → Storage & Databases → D1 → *Create* → ad: `studio-no6-db`. (Kurulu: ID `wrangler.jsonc` içinde.)
+2. **Worker:** Workers & Pages → *Create* → *Import a repository* → bu depo.
    - Build command: `npm run build`
    - Deploy command: `npx wrangler d1 migrations apply studio-no6-db --remote && npx wrangler deploy`
-4. **Gizli anahtarlar** (Worker → Settings → Variables and Secrets → *Secret*):
+3. **Gizli anahtarlar** (Worker → Settings → Variables and Secrets → *Secret*):
    - `BREVO_API_KEY` – Brevo API anahtarı (zorunlu; yoksa e-postalar yalnızca panelde kayıt olarak görünür)
    - `GOOGLE_PLACES_API_KEY` – isteğe bağlı; gerçek Google yorumlarını otomatik çeker (panelde Place ID girilir)
-5. Site açılınca `/giris` → **Yönetici ve eğitmen girişi** → **İlk yönetici hesabını oluştur**. Bu seçenek yalnızca hiç yönetici yokken görünür.
-6. Yönetim → Genel → **Randevu ve form e-postaları** alanına stüdyonun e-postasını yazın.
+4. Site açılınca `/giris` → **Yönetici ve eğitmen girişi** → **İlk yönetici hesabını oluştur**. Bu seçenek yalnızca hiç yönetici yokken görünür.
+5. Yönetim → Genel → **Randevu ve form e-postaları** alanına stüdyonun e-postasını yazın.
 
 ## Güncelleme
 `main`'e gönderilen her değişiklik Cloudflare tarafından derlenip yayına alınır; yeni migration dosyaları otomatik uygulanır. Migration'lar yalnızca ekleme yapmalı (`CREATE TABLE IF NOT EXISTS`, `ADD COLUMN`).
