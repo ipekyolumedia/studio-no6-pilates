@@ -4,6 +4,7 @@
 Hazırlayan: İpekyolu Media.
 
 ## Mimari
+- **Canlı adres:** https://studio-no6-pilates.ipekyolumedia.workers.dev
 - **Kod:** bu GitHub deposu (`main` = canlı).
 - **Barındırma:** Cloudflare Workers (React 19 + TanStack Start, sunucu tarafında render).
 - **Veritabanı:** Cloudflare D1 (`studio-no6-db`), şema `migrations/` klasöründe.

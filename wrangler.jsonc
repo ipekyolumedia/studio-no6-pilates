@@ -9,7 +9,7 @@
   "vars": {
     "MAIL_FROM_EMAIL": "bilgi@ipekyolumedia.com",
     "MAIL_FROM_NAME": "Studio No:6 Pilates",
-    "SITE_URL": "https://studio-no6-pilates.berkakoglullc.workers.dev"
+    "SITE_URL": "https://studio-no6-pilates.ipekyolumedia.workers.dev"
   },
   "d1_databases": [
     {
