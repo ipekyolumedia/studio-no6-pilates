@@ -1,11 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { getSiteData } from "../lib/studio/site.functions";
-import { api, Header, Icon, Marquee, Modal, Msg, siteHead, type IconName, type SiteData } from "../components/no6/ui";
-import { DAYS, LessonsAccordion } from "../components/no6/blocks";
+import { path, media, fetchSite, api, Header, Icon, Marquee, Modal, Msg, siteHead, type IconName, type SiteData } from "@/components/no6/ui";
+import { DAYS, LessonsAccordion } from "@/components/no6/blocks";
 
 export const Route = createFileRoute("/hesabim")({
-  loader: () => getSiteData(),
+  loader: () => fetchSite(),
   head: () => siteHead("Hesabım", "/hesabim"),
   component: Account,
 });
@@ -23,9 +22,9 @@ function Account() {
   const [showC, setShowC] = useState(false);
   const load = useCallback(async () => {
     const r = await api("myData");
-    if (!r.ok) { window.location.href = "/giris?r=/hesabim"; return; }
+    if (!r.ok) { window.location.href = path("/giris?r=/hesabim"); return; }
     setData(r);
-    if (r.user.role === "admin") window.location.href = "/yonetim";
+    if (r.user.role === "admin") window.location.href = path("/yonetim");
     if (r.user.role === "instructor") setTab((t) => (t === "randevu" ? "dersler" : t));
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -37,7 +36,7 @@ function Account() {
     ? [["dersler", "Derslerim", "calendar"], ["icerik", "Ders içerikleri", "layers"], ["program", "Ders programı", "clock"], ["online", "Online içerik", "video"], ["bildirim", "Bildirimler", "bell", unread], ["sozlesme", "Sözleşmem", "doc"]]
     : [["randevu", "Randevularım", "calendar"], ["bildirim", "Bildirimler", "bell", unread], ...(data.online ? [["online", "Online içerik", "video"] as [string, string, IconName]] : [])];
 
-  const logout = async () => { await api("logout"); window.location.href = "/"; };
+  const logout = async () => { await api("logout"); window.location.href = path("/"); };
   const cancel = async (id: number) => {
     if (!window.confirm("Randevuyu iptal etmek istiyor musunuz?")) return;
     const r = await api("cancelMine", { id });
@@ -108,7 +107,7 @@ function Account() {
           {tab === "online" && data.online && (<>
             <h2 className="disp">{data.online.settings?.title ?? "Online içerik"}</h2>
             <p className="hint">{data.online.settings?.intro}</p>
-            <div className="n6-lcards">{data.online.cards.map((c: any) => (<article className="n6-lcard" key={c.id}>{c.image && <img src={c.image} alt={c.title} />}<div><h3 className="disp">{c.title}</h3><p>{c.text}</p></div></article>))}</div>
+            <div className="n6-lcards">{data.online.cards.map((c: any) => (<article className="n6-lcard" key={c.id}>{c.image && <img src={media(c.image)} alt={c.title} />}<div><h3 className="disp">{c.title}</h3><p>{c.text}</p></div></article>))}</div>
             <div className="n6-box" style={{ marginTop: 16, whiteSpace: "pre-line", lineHeight: 1.7 }}>{data.online.settings?.details}</div>
           </>)}
 
@@ -122,7 +121,7 @@ function Account() {
 
           {tab === "sozlesme" && (<>
             <h2 className="disp">Sözleşmem</h2>
-            {u.contract_at ? (<div className="n6-box"><p style={{ marginTop: 0 }}>Sözleşmeyi {new Date(u.contract_at).toLocaleString("tr-TR")} tarihinde elektronik ortamda onayladınız.</p><a className="n6-btn" href={`/sozlesme?id=${u.id}`} target="_blank" rel="noopener"><Icon n="doc" s={16} />Görüntüle / PDF indir</a></div>)
+            {u.contract_at ? (<div className="n6-box"><p style={{ marginTop: 0 }}>Sözleşmeyi {new Date(u.contract_at).toLocaleString("tr-TR")} tarihinde elektronik ortamda onayladınız.</p><a className="n6-btn" href={path(`/sozlesme?id=${u.id}`)} target="_blank" rel="noopener"><Icon n="doc" s={16} />Görüntüle / PDF indir</a></div>)
               : <p className="hint">Sözleşme henüz onaylanmadı.</p>}
           </>)}
         </main>

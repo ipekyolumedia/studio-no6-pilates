@@ -135,11 +135,14 @@ export async function createSession(d: D1Database, userId: number) {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   const expires = Date.now() + 30 * 24 * 3600 * 1000;
   await d.prepare("INSERT INTO sessions (token, user_id, expires) VALUES (?, ?, ?)").bind(token, userId, expires).run();
-  return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${30 * 24 * 3600}`;
+  return { token, cookie: `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${30 * 24 * 3600}` };
 }
 export const clearCookie = `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 
 export function tokenFrom(req: Request) {
+  const auth = req.headers.get("authorization") ?? "";
+  const b = auth.match(/^Bearer ([a-f0-9]{64})$/);
+  if (b) return b[1];
   const c = req.headers.get("cookie") ?? "";
   const m = c.match(new RegExp(`(?:^|; )${COOKIE}=([a-f0-9]{64})`));
   return m?.[1] ?? null;
@@ -209,4 +212,27 @@ export async function notify(d: D1Database, userIds: number[], title: string, bo
 
 export async function adminIds(d: D1Database) {
   return (await all<{ id: number }>(d, "SELECT id FROM users WHERE role='admin' AND active=1")).map((r) => r.id);
+}
+
+// ---------- CORS (site is served from GitHub Pages, API from this Worker) ----------
+const ALLOWED_ORIGINS = ["https://ipekyolumedia.github.io"];
+export function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("origin") ?? "";
+  const ok = ALLOWED_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  if (!ok) return {};
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+}
+export function preflight(req: Request) {
+  return new Response(null, { status: 204, headers: corsHeaders(req) });
+}
+export function withCors(req: Request, res: Response) {
+  const h = new Headers(res.headers);
+  for (const [k, v] of Object.entries(corsHeaders(req))) h.set(k, v);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }

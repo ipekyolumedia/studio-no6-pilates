@@ -5,6 +5,7 @@
   "compatibility_date": "2025-05-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  "routes": [{ "pattern": "studio-no6-api.berkakoglu.com", "custom_domain": true }],
   "assets": { "directory": "./dist/client", "binding": "ASSETS", "not_found_handling": "none" },
   "vars": {
     "MAIL_FROM_EMAIL": "bilgi@ipekyolumedia.com",

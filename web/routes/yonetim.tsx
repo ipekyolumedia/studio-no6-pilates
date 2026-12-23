@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { api, Icon, Logo, Msg, type IconName } from "../components/no6/ui";
-import { DAYS } from "../components/no6/blocks";
+import { authHeader, API, path, media, api, Icon, Logo, Msg, type IconName } from "@/components/no6/ui";
+import { DAYS } from "@/components/no6/blocks";
 
 export const Route = createFileRoute("/yonetim")({
   head: () => ({ meta: [{ title: "Yönetim Paneli | Studio No:6 Pilates" }, { name: "robots", content: "noindex" }] }),
@@ -28,7 +28,7 @@ function Admin() {
   const [msg, setMsg] = useState<{ t: "ok" | "err"; s: string } | null>(null);
   const load = useCallback(async () => {
     const r = await api("adminData");
-    if (!r.ok) { window.location.href = "/giris?r=/yonetim"; return; }
+    if (!r.ok) { window.location.href = path("/giris?r=/yonetim"); return; }
     setD(r);
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -45,7 +45,7 @@ function Admin() {
         <Link to="/"><Logo /></Link>
         <div className="n6-hr">
           <Link className="n6-login" to="/"><Icon n="arrowl" s={16} /><span className="t">Siteye dön</span></Link>
-          <button className="n6-login" style={{ background: "none", cursor: "pointer" }} onClick={async () => { await api("logout"); window.location.href = "/"; }}><Icon n="logout" s={16} /><span className="t">Çıkış</span></button>
+          <button className="n6-login" style={{ background: "none", cursor: "pointer" }} onClick={async () => { await api("logout"); window.location.href = path("/"); }}><Icon n="logout" s={16} /><span className="t">Çıkış</span></button>
         </div>
       </div></header>
       <div className="n6-dash">
@@ -172,7 +172,7 @@ function ImageField({ value, onChange }: { value: string; onChange: (v: string) 
     const form = new FormData();
     form.append("file", await shrink(file));
     try {
-      const r = await fetch("/api/upload", { method: "POST", body: form, credentials: "same-origin" });
+      const r = await fetch(API + "/api/upload", { method: "POST", body: form, headers: authHeader() });
       const j = (await r.json()) as { ok: boolean; url?: string; error?: string };
       if (j.ok && j.url) onChange(j.url); else setErr(j.error ?? "Yüklenemedi");
     } catch { setErr("Yüklenemedi"); }
@@ -180,7 +180,7 @@ function ImageField({ value, onChange }: { value: string; onChange: (v: string) 
   };
   return (
     <div className="n6-imgf">
-      {value ? <img src={value} alt="" /> : <img alt="" />}
+      {value ? <img src={media(value)} alt="" /> : <img alt="" />}
       <div style={{ display: "grid", gap: 6, flex: 1 }}>
         <div className="n6-row">
           <label className="n6-btn ghost" style={{ cursor: "pointer" }}><Icon n="upload" s={16} />{busy ? "Yükleniyor" : "Görsel yükle"}
@@ -289,7 +289,7 @@ function TableEditor({ title, table, rows, fields, reload, flash, thumb, label, 
             <div className="n6-item">
               <div className="top" onClick={() => (open === r.id ? setOpen(null) : start(r))}>
                 <div className="n6-row" style={{ flexWrap: "nowrap", minWidth: 0 }}>
-                  {thumb && (r[thumb] ? <img className="n6-thumb" src={r[thumb]} alt="" /> : <span className="n6-thumb" />)}
+                  {thumb && (r[thumb] ? <img className="n6-thumb" src={media(r[thumb])} alt="" /> : <span className="n6-thumb" />)}
                   <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label ? label(r) : r.name ?? r.title ?? `#${r.id}`}</b>
                 </div>
                 <span className="n6-btn ghost">{open === r.id ? "Kapat" : "Düzenle"}</span>
@@ -377,7 +377,7 @@ function Users({ d, reload, flash }: { d: any; reload: () => Promise<void>; flas
             <td><label className="n6-chk"><input type="checkbox" checked={!!v.active} onChange={(e) => set(u, { active: e.target.checked ? 1 : 0 })} />{v.active ? "Aktif" : "Pasif"}</label></td>
             <td><input className="n6-in" style={{ minHeight: 38, width: 90 }} type="number" min={0} value={v.credits} onChange={(e) => set(u, { credits: Number(e.target.value) })} /></td>
             <td><label className="n6-chk"><input type="checkbox" checked={!!v.online_access} onChange={(e) => set(u, { online_access: e.target.checked ? 1 : 0 })} />Var</label></td>
-            <td>{u.contract_at ? <a className="n6-btn ghost" href={`/sozlesme?id=${u.id}`} target="_blank" rel="noopener"><Icon n="doc" s={14} />PDF</a> : u.role === "instructor" ? <small style={{ color: "#8a5b00" }}>Onay bekliyor</small> : "-"}</td>
+            <td>{u.contract_at ? <a className="n6-btn ghost" href={path(`/sozlesme?id=${u.id}`)} target="_blank" rel="noopener"><Icon n="doc" s={14} />PDF</a> : u.role === "instructor" ? <small style={{ color: "#8a5b00" }}>Onay bekliyor</small> : "-"}</td>
             <td><div className="n6-row" style={{ flexWrap: "nowrap" }}><button className="n6-btn" disabled={!edit[u.id]} onClick={() => void save(u)}>Kaydet</button><button className="n6-btn red" onClick={() => void remove(u)}><Icon n="trash" s={14} /></button></div></td>
           </tr>
         ); })}</tbody></table>

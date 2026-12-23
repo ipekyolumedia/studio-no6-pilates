@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { getSiteData } from "../lib/studio/site.functions";
-import { api, Chrome, Consents, Icon, Msg, Rail, RailArrows, siteHead, type SiteData } from "../components/no6/ui";
+import { media, fetchSite, api, Chrome, Consents, Icon, Msg, Rail, RailArrows, siteHead, type SiteData } from "@/components/no6/ui";
 
 export const Route = createFileRoute("/online-dersler")({
-  loader: () => getSiteData(),
+  loader: () => fetchSite(),
   head: () => siteHead("Online Dersler", "/online-dersler"),
   component: Online,
 });
@@ -42,7 +41,7 @@ function Online() {
           <Rail id="o-rail">
             {(site.onlineCards as any[]).map((c, i) => (
               <article className="n6-ocard" key={c.id}>
-                {c.image && <img src={c.image} alt={c.title} loading="lazy" />}
+                {c.image && <img src={media(c.image)} alt={c.title} loading="lazy" />}
                 <span className="num mono">{String(i + 1).padStart(2, "0")}</span>
                 <div className="c"><h3 className="disp">{c.title}</h3><p>{c.text}</p></div>
               </article>

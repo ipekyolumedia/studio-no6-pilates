@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  adminIds, clearCookie, createSession, currentUser, db, ensureSeed, getSettings, hashPassword, mailLayout,
+  adminIds, clearCookie, createSession, preflight, withCors, currentUser, db, ensureSeed, getSettings, hashPassword, mailLayout,
   notify, publicData, queryAll, safeJson, sendMail, setSetting, studioEmail, timingSafeEqual, tokenFrom, type User,
 } from "../../lib/studio/core.server";
 
@@ -29,7 +29,13 @@ const STATUS_TR: Record<string, string> = { pending: "Onay bekliyor", approved: 
 export const Route = createFileRoute("/api/s")({
   server: {
     handlers: {
-      POST: async ({ request }) => {
+      OPTIONS: async ({ request }) => preflight(request),
+      POST: async ({ request }) => withCors(request, await main(request)),
+    },
+  },
+});
+
+async function main(request: Request): Promise<Response> {
         let body: Body;
         try { body = (await request.json()) as Body; } catch { return fail("Geçersiz istek"); }
         const action = str(body.action, 40);
@@ -42,10 +48,7 @@ export const Route = createFileRoute("/api/s")({
           console.error(e);
           return fail("Beklenmeyen bir hata oluştu", 500);
         }
-      },
-    },
-  },
-});
+}
 
 async function handle(action: string, b: Body, me: User | null, req: Request, d: ReturnType<typeof db>): Promise<Response> {
   const needAdmin = () => (me?.role === "admin" ? null : fail("Yetkiniz yok", 403));
@@ -86,8 +89,8 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
         return ok({ pending: true });
       }
       await sendMail(d, email, "Studio No:6 Pilates üyeliğiniz oluşturuldu", mailLayout("Hoş geldiniz", [["Ad Soyad", name], ["E-posta", email]], "Üyeliğiniz oluşturuldu. Artık web sitemizden randevu oluşturabilirsiniz."));
-      const cookie = await createSession(d, id);
-      return ok({ role }, { "Set-Cookie": cookie });
+      const sess = await createSession(d, id);
+      return ok({ role, token: sess.token }, { "Set-Cookie": sess.cookie });
     }
 
     case "login": {
@@ -99,8 +102,8 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       if (!timingSafeEqual(hash, u.pass)) return fail("E-posta veya şifre hatalı");
       if (!u.active) return fail(u.role === "instructor" ? "Eğitmen hesabınız yönetici onayı bekliyor" : "Hesabınız pasif durumda");
       if (b.staff && u.role === "member") return fail("Bu giriş yönetici ve eğitmenler içindir; üye girişini kullanın");
-      const cookie = await createSession(d, u.id);
-      return ok({ role: u.role }, { "Set-Cookie": cookie });
+      const sess = await createSession(d, u.id);
+      return ok({ role: u.role, token: sess.token }, { "Set-Cookie": sess.cookie });
     }
 
     case "logout": {

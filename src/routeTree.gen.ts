@@ -9,63 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as YonetimRouteImport } from './routes/yonetim'
-import { Route as SozlesmeRouteImport } from './routes/sozlesme'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
-import { Route as RandevuRouteImport } from './routes/randevu'
-import { Route as OnlineDerslerRouteImport } from './routes/online-dersler'
-import { Route as HesabimRouteImport } from './routes/hesabim'
-import { Route as GirisRouteImport } from './routes/giris'
-import { Route as BizKimizRouteImport } from './routes/biz-kimiz'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as ApiSRouteImport } from './routes/api/s'
+import { Route as ApiPublicRouteImport } from './routes/api/public'
 import { Route as ApiImgRouteImport } from './routes/api/img'
 
-const YonetimRoute = YonetimRouteImport.update({
-  id: '/yonetim',
-  path: '/yonetim',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SozlesmeRoute = SozlesmeRouteImport.update({
-  id: '/sozlesme',
-  path: '/sozlesme',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   id: '/robots.txt',
   path: '/robots.txt',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RandevuRoute = RandevuRouteImport.update({
-  id: '/randevu',
-  path: '/randevu',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OnlineDerslerRoute = OnlineDerslerRouteImport.update({
-  id: '/online-dersler',
-  path: '/online-dersler',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HesabimRoute = HesabimRouteImport.update({
-  id: '/hesabim',
-  path: '/hesabim',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GirisRoute = GirisRouteImport.update({
-  id: '/giris',
-  path: '/giris',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BizKimizRoute = BizKimizRouteImport.update({
-  id: '/biz-kimiz',
-  path: '/biz-kimiz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -83,6 +36,11 @@ const ApiSRoute = ApiSRouteImport.update({
   path: '/api/s',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicRoute = ApiPublicRouteImport.update({
+  id: '/api/public',
+  path: '/api/public',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiImgRoute = ApiImgRouteImport.update({
   id: '/api/img',
   path: '/api/img',
@@ -91,177 +49,62 @@ const ApiImgRoute = ApiImgRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/biz-kimiz': typeof BizKimizRoute
-  '/giris': typeof GirisRoute
-  '/hesabim': typeof HesabimRoute
-  '/online-dersler': typeof OnlineDerslerRoute
-  '/randevu': typeof RandevuRoute
   '/robots.txt': typeof RobotsDottxtRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/sozlesme': typeof SozlesmeRoute
-  '/yonetim': typeof YonetimRoute
   '/api/img': typeof ApiImgRoute
+  '/api/public': typeof ApiPublicRoute
   '/api/s': typeof ApiSRoute
   '/api/upload': typeof ApiUploadRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/biz-kimiz': typeof BizKimizRoute
-  '/giris': typeof GirisRoute
-  '/hesabim': typeof HesabimRoute
-  '/online-dersler': typeof OnlineDerslerRoute
-  '/randevu': typeof RandevuRoute
   '/robots.txt': typeof RobotsDottxtRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/sozlesme': typeof SozlesmeRoute
-  '/yonetim': typeof YonetimRoute
   '/api/img': typeof ApiImgRoute
+  '/api/public': typeof ApiPublicRoute
   '/api/s': typeof ApiSRoute
   '/api/upload': typeof ApiUploadRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/biz-kimiz': typeof BizKimizRoute
-  '/giris': typeof GirisRoute
-  '/hesabim': typeof HesabimRoute
-  '/online-dersler': typeof OnlineDerslerRoute
-  '/randevu': typeof RandevuRoute
   '/robots.txt': typeof RobotsDottxtRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/sozlesme': typeof SozlesmeRoute
-  '/yonetim': typeof YonetimRoute
   '/api/img': typeof ApiImgRoute
+  '/api/public': typeof ApiPublicRoute
   '/api/s': typeof ApiSRoute
   '/api/upload': typeof ApiUploadRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
-    | '/biz-kimiz'
-    | '/giris'
-    | '/hesabim'
-    | '/online-dersler'
-    | '/randevu'
-    | '/robots.txt'
-    | '/sitemap.xml'
-    | '/sozlesme'
-    | '/yonetim'
-    | '/api/img'
-    | '/api/s'
-    | '/api/upload'
+    '/' | '/robots.txt' | '/api/img' | '/api/public' | '/api/s' | '/api/upload'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
-    | '/biz-kimiz'
-    | '/giris'
-    | '/hesabim'
-    | '/online-dersler'
-    | '/randevu'
-    | '/robots.txt'
-    | '/sitemap.xml'
-    | '/sozlesme'
-    | '/yonetim'
-    | '/api/img'
-    | '/api/s'
-    | '/api/upload'
+    '/' | '/robots.txt' | '/api/img' | '/api/public' | '/api/s' | '/api/upload'
   id:
     | '__root__'
     | '/'
-    | '/biz-kimiz'
-    | '/giris'
-    | '/hesabim'
-    | '/online-dersler'
-    | '/randevu'
     | '/robots.txt'
-    | '/sitemap.xml'
-    | '/sozlesme'
-    | '/yonetim'
     | '/api/img'
+    | '/api/public'
     | '/api/s'
     | '/api/upload'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  BizKimizRoute: typeof BizKimizRoute
-  GirisRoute: typeof GirisRoute
-  HesabimRoute: typeof HesabimRoute
-  OnlineDerslerRoute: typeof OnlineDerslerRoute
-  RandevuRoute: typeof RandevuRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
-  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  SozlesmeRoute: typeof SozlesmeRoute
-  YonetimRoute: typeof YonetimRoute
   ApiImgRoute: typeof ApiImgRoute
+  ApiPublicRoute: typeof ApiPublicRoute
   ApiSRoute: typeof ApiSRoute
   ApiUploadRoute: typeof ApiUploadRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/yonetim': {
-      id: '/yonetim'
-      path: '/yonetim'
-      fullPath: '/yonetim'
-      preLoaderRoute: typeof YonetimRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sozlesme': {
-      id: '/sozlesme'
-      path: '/sozlesme'
-      fullPath: '/sozlesme'
-      preLoaderRoute: typeof SozlesmeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/robots.txt': {
       id: '/robots.txt'
       path: '/robots.txt'
       fullPath: '/robots.txt'
       preLoaderRoute: typeof RobotsDottxtRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/randevu': {
-      id: '/randevu'
-      path: '/randevu'
-      fullPath: '/randevu'
-      preLoaderRoute: typeof RandevuRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/online-dersler': {
-      id: '/online-dersler'
-      path: '/online-dersler'
-      fullPath: '/online-dersler'
-      preLoaderRoute: typeof OnlineDerslerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hesabim': {
-      id: '/hesabim'
-      path: '/hesabim'
-      fullPath: '/hesabim'
-      preLoaderRoute: typeof HesabimRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/giris': {
-      id: '/giris'
-      path: '/giris'
-      fullPath: '/giris'
-      preLoaderRoute: typeof GirisRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/biz-kimiz': {
-      id: '/biz-kimiz'
-      path: '/biz-kimiz'
-      fullPath: '/biz-kimiz'
-      preLoaderRoute: typeof BizKimizRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -285,6 +128,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public': {
+      id: '/api/public'
+      path: '/api/public'
+      fullPath: '/api/public'
+      preLoaderRoute: typeof ApiPublicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/img': {
       id: '/api/img'
       path: '/api/img'
@@ -297,16 +147,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  BizKimizRoute: BizKimizRoute,
-  GirisRoute: GirisRoute,
-  HesabimRoute: HesabimRoute,
-  OnlineDerslerRoute: OnlineDerslerRoute,
-  RandevuRoute: RandevuRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
-  SitemapDotxmlRoute: SitemapDotxmlRoute,
-  SozlesmeRoute: SozlesmeRoute,
-  YonetimRoute: YonetimRoute,
   ApiImgRoute: ApiImgRoute,
+  ApiPublicRoute: ApiPublicRoute,
   ApiSRoute: ApiSRoute,
   ApiUploadRoute: ApiUploadRoute,
 }

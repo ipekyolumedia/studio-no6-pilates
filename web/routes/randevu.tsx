@@ -1,11 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { getSiteData } from "../lib/studio/site.functions";
-import { api, Chrome, Consents, Icon, Msg, siteHead, useMe, type SiteData } from "../components/no6/ui";
-import { DAYS } from "../components/no6/blocks";
+import { fetchSite, api, Chrome, Consents, Icon, Msg, siteHead, useMe, type SiteData } from "@/components/no6/ui";
+import { DAYS } from "@/components/no6/blocks";
 
 export const Route = createFileRoute("/randevu")({
-  loader: () => getSiteData(),
+  loader: () => fetchSite(),
   head: () => siteHead("Randevu Al", "/randevu"),
   component: Booking,
 });

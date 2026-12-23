@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Icon, type IconName, type SiteData } from "./ui";
+import { Icon, media, type IconName, type SiteData } from "./ui";
 
 export const DAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 const CAT_ICONS: IconName[] = ["reformer", "layers", "heart", "mat", "bolt", "user"];
@@ -36,7 +36,7 @@ export function LessonsAccordion({ site }: { site: SiteData }) {
       </div>
       {shown ? (
         <div className="n6-detail">
-          <figure>{shown.image ? <img src={shown.image} alt={shown.name} /> : null}</figure>
+          <figure>{shown.image ? <img src={media(shown.image)} alt={shown.name} /> : null}</figure>
           <div className="t">
             <span className="mono k">{sub ? cat?.name : "Ders"}</span>
             <h3 className="disp">{shown.name}</h3>

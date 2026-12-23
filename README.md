@@ -4,17 +4,18 @@
 Hazırlayan: İpekyolu Media.
 
 ## Mimari
-- **Canlı adres:** https://studio-no6-pilates.ipekyolumedia.workers.dev
-- **Kod:** bu GitHub deposu (`main` = canlı).
-- **Barındırma:** Cloudflare Workers (React 19 + TanStack Start, sunucu tarafında render).
-- **Veritabanı:** Cloudflare D1 (`studio-no6-db`), şema `migrations/` klasöründe.
-- **Görseller:** yönetim panelinden yüklenen görseller tarayıcıda küçültülüp D1'de (`media` tablosu) saklanır; R2 gerekmez.
-- **E-posta:** Brevo API, gönderen `bilgi@ipekyolumedia.com` (wrangler.jsonc `MAIL_FROM_EMAIL`).
+- **Site (ziyaretçinin gördüğü adres):** https://ipekyolumedia.github.io/studio-no6-pilates/
+  GitHub Pages'te yayınlanan tek sayfalık uygulama (`web/`). `main`'e her gönderimde `.github/workflows/pages.yml` derleyip yayınlar.
+- **API (arka plan):** https://studio-no6-api.berkakoglu.com — Cloudflare Worker (`src/`), üyelik, randevu, yönetim paneli, e-posta ve görseller. Ziyaretçi bu adresi görmez.
+  Neden: Türkiye'den `*.workers.dev` adreslerine erişilemiyor; Worker bu yüzden kendi alan adı üzerinden çalışır.
+- **Veritabanı:** Cloudflare D1 (`studio-no6-db`), şema `migrations/` klasöründe. Görseller de D1'de (`media` tablosu).
+- **E-posta:** Brevo API, gönderen `MAIL_FROM_EMAIL` (wrangler.jsonc).
+- **Oturum:** Giriş sonrası verilen anahtar tarayıcıda saklanır ve API'ye `Authorization: Bearer` ile gönderilir. CORS yalnızca `https://ipekyolumedia.github.io`'ya açıktır.
 
 ## Sayfalar
 | Yol | İçerik |
 |---|---|
-| `/` | Kayan yazı, slogan, Biz Kimiz ve Online Ders butonları, Google yorumları, ders programı, derslerimiz (açılır alt başlıklar), stüdyo görselleri (9:16), iletişim |
+| `/` (site) | Kayan yazı, slogan, Biz Kimiz ve Online Ders butonları, Google yorumları, ders programı, derslerimiz (açılır alt başlıklar), stüdyo görselleri (9:16), iletişim |
 | `/biz-kimiz` | Hakkımızda, misyon, vizyon, kadromuz (kategori, profil fotoğrafı, sertifikalar), derslerimiz |
 | `/online-dersler` | Kaydırmalı kartlar, açıklamalar, bilgi formu (bildirim e-postasına gider) |
 | `/giris` | Üye girişi / üye ol; altta yönetici ve eğitmen girişi, eğitmen başvurusu (sözleşme onaylı) |
@@ -41,11 +42,11 @@ Hazırlayan: İpekyolu Media.
 - Kod: Cloudflare → Worker → Deployments → önceki sürüm → *Rollback*.
 - Veri: D1 Time Travel ile son 30 güne dönülebilir.
 
-## Yerel geliştirme
+## Derleme
 ```bash
 npm install
-npx wrangler d1 migrations apply studio-no6-db --local
-npm run build && npx wrangler dev
+npm run build        # Worker (API) -> dist/
+npm run build:web    # Site -> web-dist/ (VITE_API_BASE ile API adresi değiştirilebilir)
 ```
 
 ## Güvenlik notları

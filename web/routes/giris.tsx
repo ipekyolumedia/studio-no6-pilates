@@ -1,10 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { getSiteData } from "../lib/studio/site.functions";
-import { api, Consents, Icon, Logo, Marquee, Modal, Msg, panelPath, siteHead, useMe, type SiteData } from "../components/no6/ui";
+import { path, media, fetchSite, api, Consents, Icon, Logo, Marquee, Modal, Msg, panelPath, siteHead, useMe, type SiteData } from "@/components/no6/ui";
 
 export const Route = createFileRoute("/giris")({
-  loader: () => getSiteData(),
+  loader: () => fetchSite(),
   head: () => siteHead("Üye Girişi", "/giris"),
   validateSearch: (s: Record<string, unknown>): { r?: string } => (typeof s.r === "string" ? { r: s.r } : {}),
   component: Login,
@@ -30,7 +29,7 @@ function Login() {
 
   const go = (role: string) => {
     const target = r && r.startsWith("/") && !r.startsWith("//") ? r : panelPath(role);
-    window.location.href = target;
+    window.location.href = path(target);
   };
 
   const submitMember = async (e: React.FormEvent) => {
@@ -61,7 +60,7 @@ function Login() {
       <Marquee m={s.marquee} />
       <div className="n6-auth">
         <div className="side">
-          <img src={s.hero?.image || "/assets/reformer.jpg"} alt="" />
+          <img src={media(s.hero?.image || "/assets/reformer.jpg")} alt="" />
           <Link to="/"><Logo /></Link>
           <div><span className="mono" style={{ color: "#efd2c2" }}>Üyelik</span><h2 className="disp" style={{ marginTop: 14 }}>Yerini ayırt, ilerlemeni takip et.</h2><p style={{ color: "rgba(255,255,255,.7)", lineHeight: 1.6, maxWidth: 420 }}>Üye olduktan sonra web sitemizden randevu oluşturabilir, ders iptali ve değişikliklerinden anında haberdar olabilirsin.</p></div>
           <span className="mono" style={{ color: "rgba(255,255,255,.5)" }}>İncek · Çankaya / Ankara</span>

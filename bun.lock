@@ -12,6 +12,7 @@
       },
       "devDependencies": {
         "@cloudflare/workers-types": "4.20260702.1",
+        "@tanstack/router-plugin": "1.168.19",
         "@types/node": "^22.16.5",
         "@types/react": "19.2.15",
         "@types/react-dom": "19.2.3",

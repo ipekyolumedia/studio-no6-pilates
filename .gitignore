@@ -5,3 +5,4 @@ dist/
 .env
 *.log
 .tanstack/
+web-dist/

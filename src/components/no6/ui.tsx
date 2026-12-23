@@ -2,16 +2,53 @@ import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { publicData } from "../../lib/studio/core.server";
 
+
 export type SiteData = Awaited<ReturnType<typeof publicData>>;
 export type Me = { id: number; email: string; name: string; phone: string | null; role: "member" | "instructor" | "admin"; credits: number; online_access: number; contract_at: string | null } | null;
 
+// API (Cloudflare Worker) ayrı bir adreste; site GitHub Pages'ten yayınlanır.
+export const API: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
+export const BASE: string = import.meta.env.BASE_URL || "/";
+const TOKEN_KEY = "n6_token";
+function getToken() {
+  try { return typeof window !== "undefined" ? window.localStorage.getItem(TOKEN_KEY) : null; } catch { return null; }
+}
+function setToken(t: string | null) {
+  try { if (t) window.localStorage.setItem(TOKEN_KEY, t); else window.localStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
+}
+export function authHeader(): Record<string, string> {
+  const t = getToken();
+  return t ? { Authorization: `Bearer ${t}` } : {};
+}
+/** Uygulama içi yol (ör. "/giris") -> sitenin bulunduğu alt klasörle birlikte tam yol. */
+export function path(p: string) {
+  return BASE.replace(/\/$/, "") + p;
+}
+/** Görsel adresi: yüklenen görseller API'den, hazır görseller sitenin kendi klasöründen. */
+export function media(u: string | null | undefined): string {
+  if (!u) return "";
+  if (u.startsWith("/api/")) return API + u;
+  if (u.startsWith("/assets/")) return path(u);
+  return u;
+}
+
 export async function api<T = any>(action: string, body: Record<string, unknown> = {}): Promise<T & { ok: boolean; error?: string }> {
   try {
-    const r = await fetch("/api/s", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ action, ...body }) });
-    return (await r.json()) as T & { ok: boolean; error?: string };
+    const r = await fetch(API + "/api/s", { method: "POST", headers: { "Content-Type": "application/json", ...authHeader() }, body: JSON.stringify({ action, ...body }) });
+    const j = (await r.json()) as T & { ok: boolean; error?: string; token?: string };
+    if (j.ok && j.token) setToken(j.token);
+    if (action === "logout") setToken(null);
+    if (r.status === 401 && action !== "login") setToken(null);
+    return j;
   } catch {
     return { ok: false, error: "Bağlantı hatası, tekrar deneyin" } as T & { ok: boolean; error?: string };
   }
+}
+
+export async function fetchSite(): Promise<SiteData> {
+  const r = await fetch(API + "/api/public");
+  if (!r.ok) throw new Error("Site verisi alınamadı");
+  return (await r.json()) as SiteData;
 }
 
 export function useMe() {
@@ -209,7 +246,7 @@ export function Lightbox({ items, index, onClose, free = false }: { items: { ima
   if (!it) return null;
   return (
     <div className={`n6-lb${free ? " free" : ""}`} onClick={onClose} role="dialog" aria-modal="true">
-      <img src={it.image} alt={it.caption ?? ""} onClick={(e) => e.stopPropagation()} />
+      <img src={media(it.image)} alt={it.caption ?? ""} onClick={(e) => e.stopPropagation()} />
       {it.caption && <div className="cap">{it.caption}</div>}
       <button className="x" aria-label="Kapat" onClick={onClose}><Icon n="x" /></button>
       {items.length > 1 && (<>
@@ -254,9 +291,9 @@ export function RailArrows({ id }: { id: string }) {
   );
 }
 
-export function siteHead(title: string, path: string) {
+export function siteHead(title: string, p: string) {
   return {
     meta: [{ title: `${title} | Studio No:6 Pilates` }],
-    links: [{ rel: "canonical", href: `https://studio-no6-pilates.higgsfield.app${path}` }],
+    links: [{ rel: "canonical", href: `https://ipekyolumedia.github.io/studio-no6-pilates${p}` }],
   };
 }

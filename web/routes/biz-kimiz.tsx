@@ -1,11 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { getSiteData } from "../lib/studio/site.functions";
-import { Chrome, Icon, Lightbox, Modal, siteHead, type SiteData } from "../components/no6/ui";
-import { LessonsAccordion } from "../components/no6/blocks";
+import { media, fetchSite, Chrome, Icon, Lightbox, Modal, siteHead, type SiteData } from "@/components/no6/ui";
+import { LessonsAccordion } from "@/components/no6/blocks";
 
 export const Route = createFileRoute("/biz-kimiz")({
-  loader: () => getSiteData(),
+  loader: () => fetchSite(),
   head: () => siteHead("Biz Kimiz", "/biz-kimiz"),
   component: About,
 });
@@ -36,7 +35,7 @@ function About() {
       <section className="n6-sec" id="hakkimizda">
         <div className="wrap n6-about">
           <div><span className="mono k">Hakkımızda</span><h2 className="disp" style={{ fontSize: "clamp(32px,4vw,50px)", lineHeight: 1.05, margin: "12px 0 18px" }}>Merkezden başlayan hareket.</h2><p>{a.about}</p></div>
-          {a.image && <img src={a.image} alt="Studio No:6 Pilates" />}
+          {a.image && <img src={media(a.image)} alt="Studio No:6 Pilates" />}
         </div>
       </section>
 
@@ -59,7 +58,7 @@ function About() {
             <div className="n6-staff">
               {people.map((p) => (
                 <article className="n6-person" key={p.id}>
-                  <div className="ph">{p.photo ? <img src={p.photo} alt={p.name} loading="lazy" /> : <span className="ini six">{p.name?.[0] ?? "6"}</span>}</div>
+                  <div className="ph">{p.photo ? <img src={media(p.photo)} alt={p.name} loading="lazy" /> : <span className="ini six">{p.name?.[0] ?? "6"}</span>}</div>
                   <div className="b">
                     <span className="ttl">{p.title}</span>
                     <h3 className="disp">{p.name}</h3>
@@ -86,7 +85,7 @@ function About() {
         <Modal title={`${certsOf.name} · Sertifikalar`} onClose={() => setCertsOf(null)}>
           <div className="n6-certs">
             {certsOf.certificates.map((c: any, i: number) => (
-              <button key={i} onClick={() => setLb(i)}>{c.image ? <img src={c.image} alt={c.title} /> : null}<span>{c.title}</span></button>
+              <button key={i} onClick={() => setLb(i)}>{c.image ? <img src={media(c.image)} alt={c.title} /> : null}<span>{c.title}</span></button>
             ))}
           </div>
         </Modal>

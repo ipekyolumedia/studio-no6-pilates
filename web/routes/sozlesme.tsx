@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { api, Logo } from "../components/no6/ui";
+import { api, Logo } from "@/components/no6/ui";
 
 export const Route = createFileRoute("/sozlesme")({
   validateSearch: (s: Record<string, unknown>): { id?: number } => ({ id: Number(s.id) || 0 }),

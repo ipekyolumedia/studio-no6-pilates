@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { currentUser, db } from "../../lib/studio/core.server";
+import { currentUser, db, preflight, withCors } from "../../lib/studio/core.server";
 
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
 const MAX = 1_800_000; // D1 satır sınırı 2 MB; görseller tarayıcıda küçültülerek gönderilir.
@@ -7,7 +7,13 @@ const MAX = 1_800_000; // D1 satır sınırı 2 MB; görseller tarayıcıda kü�
 export const Route = createFileRoute("/api/upload")({
   server: {
     handlers: {
-      POST: async ({ request }) => {
+      OPTIONS: async ({ request }) => preflight(request),
+      POST: async ({ request }) => withCors(request, await handle(request)),
+    },
+  },
+});
+
+async function handle(request: Request): Promise<Response> {
         const d = db();
         const me = await currentUser(d, request);
         if (me?.role !== "admin") return Response.json({ ok: false, error: "Yetkiniz yok" }, { status: 403 });
@@ -20,7 +26,4 @@ export const Route = createFileRoute("/api/upload")({
         const key = `u/${crypto.randomUUID()}.${ext}`;
         await d.prepare("INSERT INTO media (key, type, data) VALUES (?, ?, ?)").bind(key, file.type, new Uint8Array(await file.arrayBuffer())).run();
         return Response.json({ ok: true, url: `/api/img?k=${encodeURIComponent(key)}` });
-      },
-    },
-  },
-});
+}
