@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { authHeader, API, path, media, api, Icon, Logo, Msg, type IconName } from "@/components/no6/ui";
 import { DAYS } from "@/components/no6/blocks";
+import { ApptCalendar, WeekSchedule } from "@/components/no6/studio";
 
 export const Route = createFileRoute("/yonetim")({
   head: () => ({ meta: [{ title: "Yönetim Paneli | Studio No:6 Pilates" }, { name: "robots", content: "noindex" }] }),
@@ -65,8 +66,8 @@ function Admin() {
             <h2 className="disp">Genel ayarlar</h2>
             <p className="hint">Sitenin en üstündeki kayan yazı, açılış sloganı, iletişim bilgileri ve bildirim e-postası.</p>
             <SettingCard {...P} title="Kayan yazı" k="marquee" data={d.settings.marquee} fields={[{ f: "text", label: "Kayan yazı metni", type: "textarea" }, { f: "bg", label: "Arka plan rengi", type: "color" }, { f: "color", label: "Yazı rengi", type: "color" }]} preview={(v) => (<div style={{ background: v.bg, color: v.color, padding: "10px 14px", borderRadius: 10, fontSize: 13, overflow: "hidden", whiteSpace: "nowrap" }}>{v.text}</div>)} />
-            <SettingCard {...P} title="Açılış (slogan)" k="hero" data={d.settings.hero} fields={[{ f: "slogan", label: "Slogan" }, { f: "sub", label: "Slogan altı açıklama", type: "textarea" }, { f: "image", label: "Açılış görseli", type: "image" }]} />
-            <SettingCard {...P} title="İletişim" k="contact" data={d.settings.contact} fields={[{ f: "phone", label: "Telefon (görünen)" }, { f: "whatsapp", label: "WhatsApp numarası (90 ile, boşluksuz)" }, { f: "instagram", label: "Instagram adresi" }, { f: "maps", label: "Konum / Google Haritalar linki" }, { f: "address", label: "Adres" }, { f: "hours", label: "Çalışma saatleri" }, { f: "google_reviews_url", label: "Google yorumları linki" }]} />
+            <SettingCard {...P} title="Açılış (slogan)" k="hero" data={d.settings.hero} fields={[{ f: "slogan", label: "Slogan" }, { f: "sub", label: "Slogan altı açıklama", type: "textarea" }, { f: "bg", label: "Açılış arka plan görseli", type: "image" }, { f: "online_title", label: "Online ders kutusu başlığı" }, { f: "online_text", label: "Online ders kutusu açıklaması", type: "textarea" }]} />
+            <SettingCard {...P} title="İletişim" k="contact" data={d.settings.contact} fields={[{ f: "phone", label: "Telefon (görünen)" }, { f: "whatsapp", label: "WhatsApp numarası (90 ile, boşluksuz)" }, { f: "instagram", label: "Instagram adresi" }, { f: "maps", label: "Konum / Google Haritalar linki" }, { f: "address", label: "Adres" }, { f: "hours", label: "Çalışma saatleri" }, { f: "google_reviews_url", label: "Google yorumları linki" }, { f: "google_rating", label: "Google puanı (ör. 4,9)" }, { f: "google_count", label: "Google yorum sayısı" }]} />
             <SettingCard {...P} title="Randevu ve form e-postaları" k="notify_email" data={d.settings.notify_email} fields={[{ f: "email", label: "Randevu ve online ders formlarının gideceği e-posta" }]} />
             <SettingCard {...P} title="Gerçek Google yorumları (isteğe bağlı)" k="google" data={d.settings.google} fields={[{ f: "place_id", label: "Google Place ID", hint: "GOOGLE_PLACES_API_KEY tanımlıysa yorumlar Google'dan otomatik çekilir (en fazla 5 yorum, 6 saatte bir yenilenir)." }]} />
           </>)}
@@ -86,9 +87,9 @@ function Admin() {
 
           {tab === "dersler" && (<>
             <h2 className="disp">Derslerimiz</h2>
-            <p className="hint">Ana dersler (Pilates, Reformer, Cadillac gibi) ve her birinin alt başlıkları. Sitede ana derse tıklanınca alt başlıklar açılır.</p>
-            <TableEditor {...P} title="Ana dersler" table="lesson_categories" rows={d.lessonCategories} thumb="image" fields={[{ f: "name", label: "Ders adı" }, { f: "description", label: "Açıklama", type: "textarea" }, { f: "image", label: "Görsel", type: "image" }, { f: "sort", label: "Sıra", type: "number" }]} />
-            <TableEditor {...P} title="Alt başlıklar" table="lessons" rows={d.lessons} thumb="image" group={(r) => d.lessonCategories.find((c: any) => c.id === r.category_id)?.name ?? "Kategorisiz"} fields={[{ f: "category_id", label: "Ana ders", type: "select", options: catOpts(d.lessonCategories) }, { f: "name", label: "Alt başlık" }, { f: "description", label: "Açıklama", type: "textarea" }, { f: "image", label: "Görsel", type: "image" }, { f: "sort", label: "Sıra", type: "number" }]} />
+            <p className="hint">Ders paketleri. Sitede her paketin üzerine gelindiğinde açıklaması açılır. Adında "Online" geçen paket ana sayfada öne çıkar ve online ders formunda varsayılan seçilir.</p>
+            <TableEditor {...P} title="Ders paketleri" table="lesson_categories" rows={d.lessonCategories} thumb="image" fields={[{ f: "name", label: "Paket adı" }, { f: "description", label: "Açıklama (üzerine gelince görünür)", type: "textarea" }, { f: "image", label: "Görsel", type: "image" }, { f: "sort", label: "Sıra", type: "number" }]} />
+            {d.lessons.length > 0 && <TableEditor {...P} title="Alt başlıklar (eski)" table="lessons" rows={d.lessons} thumb="image" group={(r) => d.lessonCategories.find((c: any) => c.id === r.category_id)?.name ?? "Kategorisiz"} fields={[{ f: "category_id", label: "Ana ders", type: "select", options: catOpts(d.lessonCategories) }, { f: "name", label: "Alt başlık" }, { f: "description", label: "Açıklama", type: "textarea" }, { f: "image", label: "Görsel", type: "image" }, { f: "sort", label: "Sıra", type: "number" }]} />}
           </>)}
 
           {tab === "online" && (<>
@@ -99,13 +100,14 @@ function Admin() {
 
           {tab === "program" && (<>
             <h2 className="disp">Ders programı</h2>
+            <div className="n6-box"><h3>Önizleme</h3><WeekSchedule rows={d.schedule} book={false} dark={false} /></div>
             <SettingCard {...P} title="Program başlığı ve arka plan" k="schedule" data={d.settings.schedule} fields={[{ f: "title", label: "Başlık" }, { f: "note", label: "Not", type: "textarea" }, { f: "bg", label: "Arka plan görseli", type: "image" }]} />
             <TableEditor {...P} title="Program satırları" table="schedule" rows={[...d.schedule].sort((a: any, b: any) => DAYS.indexOf(a.day) - DAYS.indexOf(b.day) || String(a.time).localeCompare(String(b.time)))} label={(r) => `${r.day} ${r.time} · ${r.lesson}`} defaults={{ day: "Pazartesi", time: "09:00" }} fields={[{ f: "day", label: "Gün", type: "select", options: DAYS.map((x) => ({ v: x, l: x })) }, { f: "time", label: "Saat", type: "time" }, { f: "lesson", label: "Ders" }, { f: "instructor", label: "Eğitmen (isteğe bağlı)" }, { f: "sort", label: "Sıra", type: "number" }]} />
           </>)}
 
           {tab === "galeri" && (<>
             <h2 className="disp">Stüdyomuzdan kareler</h2>
-            <p className="hint">Görseller sitede 9:16 (dikey) oranında, eşit boyutta gösterilir. Dikey fotoğraf yüklemeniz en iyi sonucu verir.</p>
+            <p className="hint">Görseller ana sayfada açılışın hemen altında, kendi oranlarıyla (dikey ya da yatay) oval bir şerit içinde akar. Tıklanınca büyür.</p>
             <TableEditor {...P} title="Görseller" table="gallery" rows={d.gallery} thumb="image" label={(r) => r.caption || "Görsel"} fields={[{ f: "image", label: "Görsel", type: "image" }, { f: "caption", label: "Açıklama (isteğe bağlı)" }, { f: "sort", label: "Sıra", type: "number" }]} />
           </>)}
 
@@ -113,7 +115,7 @@ function Admin() {
             <h2 className="disp">Google yorumları</h2>
             <p className="hint">Google Places API anahtarı tanımlıysa gerçek yorumlar otomatik gelir (Genel sekmesinde Place ID girin). Burada Google'daki yorumları elle de ekleyebilirsiniz; lütfen yalnızca gerçek yorumları birebir girin.</p>
             {d.google?.reviews?.length ? <div className="n6-box">Google'dan {d.google.reviews.length} yorum otomatik çekiliyor · Puan {d.google.rating}</div> : null}
-            <TableEditor {...P} title="Elle eklenen yorumlar" table="reviews" rows={d.reviews} label={(r) => `${r.author} · ${"★".repeat(r.rating || 5)}`} defaults={{ rating: 5 }} fields={[{ f: "author", label: "Yorum sahibi" }, { f: "rating", label: "Puan (1-5)", type: "number" }, { f: "text", label: "Yorum", type: "textarea" }, { f: "date", label: "Tarih (ör. 2 ay önce)" }, { f: "sort", label: "Sıra", type: "number" }]} />
+            <TableEditor {...P} title="Sitedeki yorumlar" table="reviews" rows={d.reviews} label={(r) => `${r.author} · ${"★".repeat(r.rating || 5)}`} defaults={{ rating: 5 }} fields={[{ f: "author", label: "Yorum sahibi" }, { f: "rating", label: "Puan (1-5)", type: "number" }, { f: "text", label: "Yorum", type: "textarea" }, { f: "date", label: "Tarih (ör. 2 ay önce)" }, { f: "photo", label: "Profil fotoğrafı", type: "image" }, { f: "sort", label: "Sıra", type: "number" }]} />
           </>)}
 
           {tab === "randevular" && <Appointments {...P} d={d} />}
@@ -320,26 +322,38 @@ function Appointments({ d, reload, flash }: { d: any; reload: () => Promise<void
   return (<>
     <h2 className="disp">Randevular</h2>
     <p className="hint">Onaylanan randevu üyenin kullanım hakkından 1 ders düşer; iptal edilirse hak iade edilir. Onay ve iptallerde üyeye, eğitmene ve yöneticilere bildirim ve e-posta gider.</p>
+    <ApptCalendar
+      appts={d.appointments}
+      who={(a) => `${a.member_name}${a.member_phone ? " · " + a.member_phone : ""}`}
+      actions={(a, close) => (<>
+        <select className="n6-in" style={{ minHeight: 40, flex: "1 1 180px" }} value={a.instructor_id ?? ""} onChange={(e) => void upd(a, { instructor_id: e.target.value ? Number(e.target.value) : null })}><option value="">Eğitmen atanmadı</option>{instructors.map((i) => (<option key={i.id} value={i.id}>{i.name}</option>))}</select>
+        {a.status !== "approved" && <button className="n6-btn green" onClick={() => { close(); void upd(a, { status: "approved" }); }}>Onayla</button>}
+        {a.status !== "cancelled" && <button className="n6-btn red" onClick={() => { close(); void upd(a, { status: "cancelled" }); }}>İptal et</button>}
+        <span style={{ flexBasis: "100%", fontSize: 13, color: "var(--muted)" }}>{a.member_email} · Kalan hak: {a.member_credits}</span>
+      </>)}
+      list={<>
     <div className="n6-tabsh">{[["pending", "Onay bekleyen"], ["approved", "Onaylı"], ["cancelled", "İptal"], ["all", "Tümü"]].map(([k, l]) => (<button key={k} aria-selected={filter === k} onClick={() => setFilter(k)}>{l}</button>))}</div>
-    <div className="n6-box n6-scroll">
-      <table className="n6-tbl"><thead><tr><th>Tarih</th><th>Üye</th><th>Ders</th><th>Not</th><th>Hak</th><th>Eğitmen</th><th>Durum</th><th>İşlem</th></tr></thead>
-        <tbody>{rows.map((a) => (
-          <tr key={a.id}>
-            <td style={{ whiteSpace: "nowrap" }}>{fmt(a.date)}<br />{a.time}</td>
-            <td>{a.member_name}<br /><small style={{ color: "var(--muted)" }}>{a.member_email}<br />{a.member_phone}</small></td>
-            <td>{a.lesson}</td>
-            <td style={{ maxWidth: 220, whiteSpace: "pre-line" }}>{a.note}</td>
-            <td>{a.member_credits}</td>
-            <td><select className="n6-in" style={{ minHeight: 38, minWidth: 140 }} value={a.instructor_id ?? ""} onChange={(e) => void upd(a, { instructor_id: e.target.value ? Number(e.target.value) : null })}><option value="">Atanmadı</option>{instructors.map((i) => (<option key={i.id} value={i.id}>{i.name}</option>))}</select></td>
-            <td><span className={`n6-st ${a.status}`}>{ST[a.status]}</span></td>
-            <td><div className="n6-row" style={{ flexWrap: "nowrap" }}>
-              {a.status !== "approved" && <button className="n6-btn green" onClick={() => void upd(a, { status: "approved" })}>Onayla</button>}
-              {a.status !== "cancelled" && <button className="n6-btn red" onClick={() => void upd(a, { status: "cancelled" })}>İptal</button>}
-            </div></td>
-          </tr>
-        ))}</tbody></table>
-      {!rows.length && <p style={{ color: "var(--muted)" }}>Bu listede randevu yok.</p>}
-    </div>
+      <div className="n6-box n6-scroll">
+        <table className="n6-tbl"><thead><tr><th>Tarih</th><th>Üye</th><th>Ders</th><th>Not</th><th>Hak</th><th>Eğitmen</th><th>Durum</th><th>İşlem</th></tr></thead>
+          <tbody>{rows.map((a) => (
+            <tr key={a.id}>
+              <td style={{ whiteSpace: "nowrap" }}>{fmt(a.date)}<br />{a.time}</td>
+              <td>{a.member_name}<br /><small style={{ color: "var(--muted)" }}>{a.member_email}<br />{a.member_phone}</small></td>
+              <td>{a.lesson}</td>
+              <td style={{ maxWidth: 220, whiteSpace: "pre-line" }}>{a.note}</td>
+              <td>{a.member_credits}</td>
+              <td><select className="n6-in" style={{ minHeight: 38, minWidth: 140 }} value={a.instructor_id ?? ""} onChange={(e) => void upd(a, { instructor_id: e.target.value ? Number(e.target.value) : null })}><option value="">Atanmadı</option>{instructors.map((i) => (<option key={i.id} value={i.id}>{i.name}</option>))}</select></td>
+              <td><span className={`n6-st ${a.status}`}>{ST[a.status]}</span></td>
+              <td><div className="n6-row" style={{ flexWrap: "nowrap" }}>
+                {a.status !== "approved" && <button className="n6-btn green" onClick={() => void upd(a, { status: "approved" })}>Onayla</button>}
+                {a.status !== "cancelled" && <button className="n6-btn red" onClick={() => void upd(a, { status: "cancelled" })}>İptal</button>}
+              </div></td>
+            </tr>
+          ))}</tbody></table>
+        {!rows.length && <p style={{ color: "var(--muted)" }}>Bu listede randevu yok.</p>}
+      </div>
+      </>}
+    />
   </>);
 }
 

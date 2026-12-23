@@ -9,6 +9,9 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     slogan: "Bedenini merkezden yeniden kur.",
     sub: "Studio No:6 Pilates; reformer, cadillac, mat ve fonksiyonel derslerle güç, esneklik ve postürünü eğitmen takibinde geliştirdiğin 250 m² butik bir stüdyo.",
     image: "/assets/reformer.jpg",
+    bg: "/assets/studio/hero-bg.jpg",
+    online_title: "Online ders",
+    online_text: "Uzman eğitmenlerimizle canlı, birebir ya da küçük grup online dersler. Formu doldur, WhatsApp'tan hemen dönüş yapalım.",
   },
   about: {
     about:
@@ -29,7 +32,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   schedule: {
     title: "Ders programı",
     note: "Program dönemsel olarak güncellenir. Yerini ayırtmak için randevu oluştur.",
-    bg: "/assets/gece.jpg",
+    bg: "/assets/studio/g07.jpg",
   },
   contact: {
     phone: "0538 443 57 06",
@@ -38,7 +41,9 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     maps: "https://share.google/FejR9YqRlJUGAAKV5",
     address: "İncek Sitesi 60/14, 3346. Cadde, Alacaatlı, Çankaya / Ankara",
     hours: "Her gün 08:00 - 22:00",
-    google_reviews_url: "https://share.google/FejR9YqRlJUGAAKV5",
+    google_reviews_url: "https://www.google.com/maps/place/Studio+No+6+Pilates/@39.832099,32.698612,17z/data=!4m8!3m7!1s0x14d33fe7271f5d45:0x10277ce00749069d!8m2!3d39.832098!4d32.6986122!9m1!1b1!16s%2Fg%2F11r_n4lc5y?hl=tr",
+    google_rating: "4,9",
+    google_count: "48",
   },
   google: { place_id: "" },
   notify_email: { email: "" },
@@ -56,40 +61,18 @@ export const PUBLIC_KEYS = ["marquee", "hero", "about", "online", "schedule", "c
 
 export const SEED_SQL: string[] = [
   `INSERT INTO staff_categories (name, sort) VALUES ('Eğitmenlerimiz', 1), ('Diyetisyenlerimiz', 2)`,
-  `INSERT INTO lesson_categories (name, description, image, sort) VALUES
-   ('Reformer Pilates', 'Yaylı direnç sistemiyle çalışan reformer; core bölgesini güçlendirir, omurgayı destekler ve hareket kalitesini artırır.', '/assets/reformer.jpg', 1),
-   ('Cadillac', 'Cadillac (trapez masası); yaylar ve barlar sayesinde hem destekli hem zorlayıcı çalışmaya imkân veren çok yönlü pilates aletidir.', '/assets/gece.jpg', 2),
-   ('Chair', 'Wunda chair; küçük alanda yüksek yoğunluk sunar, denge, bacak gücü ve core kontrolü üzerinde çalışır.', '/assets/chair.jpg', 3),
-   ('Mat Pilates', 'Nefes, denge ve kontrol üzerine kurulu mat dersleri; kendi vücut ağırlığınla derin kasları çalıştırır.', '/assets/chair.jpg', 4),
-   ('Fonksiyonel Antrenman', 'TRX ve serbest ekipmanlarla pilatesi tamamlayan kuvvet, kondisyon ve koordinasyon çalışmaları.', '/assets/fonksiyonel.jpg', 5),
-   ('Bireysel Özel Ders', 'Kişisel ihtiyaçlarına göre planlanan, yakın eğitmen takibiyle ilerleyen birebir seanslar.', '/assets/reformer.jpg', 6)`,
-  `INSERT INTO lessons (category_id, name, description, image, sort) VALUES
-   (1, 'Başlangıç Reformer', 'Reformer ile tanışma: alet kullanımı, nefes ve temel hizalanma. Pilates''e yeni başlayanlar için.', '/assets/reformer.jpg', 1),
-   (1, 'Orta / İleri Reformer', 'Akış hızı ve direnci artan, core ve tüm vücut kuvvetine odaklanan seanslar.', '/assets/reformer.jpg', 2),
-   (1, 'Postür ve Omurga', 'Omurga mobilitesi ve duruş bozukluklarına yönelik kontrollü reformer akışı.', '/assets/reformer.jpg', 3),
-   (2, 'Cadillac Temel', 'Destekli egzersizlerle esneklik ve kontrol; sakatlık sonrası güvenli dönüş için de uygundur.', '/assets/gece.jpg', 1),
-   (2, 'Cadillac Güç', 'Barlar ve yaylarla üst vücut ve core kuvveti üzerine yoğun çalışma.', '/assets/gece.jpg', 2),
-   (3, 'Chair Denge', 'Tek taraflı çalışmalarla denge ve bacak kuvveti.', '/assets/chair.jpg', 1),
-   (4, 'Mat Temel', 'Pilates prensipleri, nefes ve merkez kontrolü.', '/assets/chair.jpg', 1),
-   (4, 'Mat Akış', 'Akıcı geçişlerle esneklik ve dayanıklılık.', '/assets/chair.jpg', 2),
-   (5, 'TRX Kuvvet', 'Askı sistemiyle tüm vücut kuvvet ve stabilite çalışması.', '/assets/fonksiyonel.jpg', 1),
-   (6, 'Birebir Seans', 'Hedeflerine göre planlanan kişisel program, tüm ekipmanlarla.', '/assets/reformer.jpg', 1),
-   (6, 'Düet Seans', 'İki kişilik, yakın takipli özel ders.', '/assets/reformer.jpg', 2)`,
+  // Ders paketleri, stüdyo görselleri ve yorumlar migrations/0003_v3_icerik.sql ile gelir.
   `INSERT INTO online_cards (title, text, image, sort) VALUES
    ('Canlı online grup', 'Küçük gruplarla canlı yayında mat pilates.', '/assets/chair.jpg', 1),
    ('Birebir online seans', 'Kamerada form takibiyle kişiye özel ders.', '/assets/reformer.jpg', 2),
    ('Haftalık program', 'Seviyene göre hazırlanan haftalık akış ve takip.', '/assets/gece.jpg', 3),
    ('Ekipmanla ev antrenmanı', 'Top ve direnç bandıyla evde fonksiyonel çalışma.', '/assets/fonksiyonel.jpg', 4)`,
-  `INSERT INTO gallery (image, caption, sort) VALUES
-   ('/assets/reformer.jpg', 'Reformer salonu', 1),
-   ('/assets/chair.jpg', 'Chair ve ayna duvarı', 2),
-   ('/assets/gece.jpg', 'Akşam seansları', 3),
-   ('/assets/fonksiyonel.jpg', 'Fonksiyonel alan', 4)`,
   `INSERT INTO schedule (day, time, lesson, instructor, sort) VALUES
    ('Pazartesi', '09:00', 'Reformer Pilates', '', 1), ('Pazartesi', '19:00', 'Mat Pilates', '', 2),
-   ('Salı', '10:00', 'Cadillac', '', 3), ('Salı', '20:00', 'Reformer Pilates', '', 4),
+   ('Salı', '10:00', 'Cadillac Pilates', '', 3), ('Salı', '20:00', 'Reformer Pilates', '', 4),
    ('Çarşamba', '09:00', 'Fonksiyonel Antrenman', '', 5), ('Çarşamba', '19:00', 'Reformer Pilates', '', 6),
-   ('Perşembe', '10:00', 'Chair', '', 7), ('Perşembe', '20:00', 'Mat Pilates', '', 8),
+   ('Perşembe', '10:00', 'Chair Pilates', '', 7), ('Perşembe', '20:00', 'Mat Pilates', '', 8),
    ('Cuma', '09:00', 'Reformer Pilates', '', 9), ('Cuma', '18:00', 'Fonksiyonel Antrenman', '', 10),
-   ('Cumartesi', '11:00', 'Reformer Pilates', '', 11), ('Pazar', '11:00', 'Mat Pilates', '', 12)`,
+   ('Cumartesi', '11:00', 'Reformer Pilates', '', 11), ('Pazar', '11:00', 'Mat Pilates', '', 12),
+   ('Salı', '18:00', 'Pilates Sculpt', '', 13), ('Perşembe', '11:00', 'Hamile Pilatesi', '', 14), ('Cumartesi', '10:00', 'Online Ders', '', 15)`,
 ];

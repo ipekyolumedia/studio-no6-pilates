@@ -102,7 +102,8 @@ export async function publicData() {
     settings,
     staffCategories,
     staff: staff.map((x: any) => ({ ...x, certificates: safeJson(x.certificates, []) })),
-    lessonCategories, lessons, onlineCards, gallery, reviews, schedule, google,
+    lessonCategories, lessons, onlineCards, gallery, schedule, google,
+    reviews: reviews.map((x: any) => ({ ...x, images: safeJson<string[]>(x.images, []) })),
   };
 }
 

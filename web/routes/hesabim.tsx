@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { path, media, fetchSite, api, Header, Icon, Marquee, Modal, Msg, siteHead, type IconName, type SiteData } from "@/components/no6/ui";
-import { DAYS, LessonsAccordion } from "@/components/no6/blocks";
+import { ApptCalendar, Packages, WeekSchedule } from "@/components/no6/studio";
 
 export const Route = createFileRoute("/hesabim")({
   loader: () => fetchSite(),
@@ -34,7 +34,7 @@ function Account() {
   const unread = (data.notifications as any[]).filter((n) => !n.read).length;
   const tabs: [string, string, IconName, number?][] = isIns
     ? [["dersler", "Derslerim", "calendar"], ["icerik", "Ders içerikleri", "layers"], ["program", "Ders programı", "clock"], ["online", "Online içerik", "video"], ["bildirim", "Bildirimler", "bell", unread], ["sozlesme", "Sözleşmem", "doc"]]
-    : [["randevu", "Randevularım", "calendar"], ["bildirim", "Bildirimler", "bell", unread], ...(data.online ? [["online", "Online içerik", "video"] as [string, string, IconName]] : [])];
+    : [["randevu", "Randevularım", "calendar"], ["program", "Ders programı", "clock"], ["bildirim", "Bildirimler", "bell", unread], ...(data.online ? [["online", "Online içerik", "video"] as [string, string, IconName]] : [])];
 
   const logout = async () => { await api("logout"); window.location.href = path("/"); };
   const cancel = async (id: number) => {
@@ -74,34 +74,45 @@ function Account() {
             <h2 className="disp">Randevularım</h2>
             <p className="hint">Kalan kullanım hakkınız: <b>{u.credits} ders</b>. Onaylanan her randevu bir hak kullanır; iptal edilen randevunun hakkı iade edilir.</p>
             <div className="n6-row" style={{ marginBottom: 16 }}><Link className="n6-btn" to="/randevu"><Icon n="plus" s={16} />Yeni randevu</Link></div>
-            <div className="n6-box n6-scroll">
-              {data.appointments.length ? (
-                <table className="n6-tbl"><thead><tr><th>Tarih</th><th>Saat</th><th>Ders</th><th>Eğitmen</th><th>Durum</th><th /></tr></thead>
-                  <tbody>{data.appointments.map((a: any) => (
-                    <tr key={a.id}><td>{fmt(a.date)}</td><td>{a.time}</td><td>{a.lesson}</td><td>{a.instructor_name ?? "-"}</td><td><span className={`n6-st ${a.status}`}>{ST[a.status]}</span></td>
-                      <td>{a.status !== "cancelled" && a.date >= new Date().toISOString().slice(0, 10) ? <button className="n6-btn red" onClick={() => cancel(a.id)}>İptal et</button> : null}</td></tr>
-                  ))}</tbody></table>
-              ) : <p style={{ margin: 0, color: "var(--muted)" }}>Henüz randevunuz yok.</p>}
-            </div>
+            <ApptCalendar
+              appts={data.appointments}
+              actions={(a, close) => (a.status !== "cancelled" && a.date >= new Date().toISOString().slice(0, 10) ? <button className="n6-btn red" onClick={() => { close(); void cancel(a.id); }}>Randevuyu iptal et</button> : <span className="hint" style={{ margin: 0 }}>Bu randevu için işlem yok.</span>)}
+              list={
+                <div className="n6-box n6-scroll">
+                  {data.appointments.length ? (
+                    <table className="n6-tbl"><thead><tr><th>Tarih</th><th>Saat</th><th>Ders</th><th>Eğitmen</th><th>Durum</th><th /></tr></thead>
+                      <tbody>{data.appointments.map((a: any) => (
+                        <tr key={a.id}><td>{fmt(a.date)}</td><td>{a.time}</td><td>{a.lesson}</td><td>{a.instructor_name ?? "-"}</td><td><span className={`n6-st ${a.status}`}>{ST[a.status]}</span></td>
+                          <td>{a.status !== "cancelled" && a.date >= new Date().toISOString().slice(0, 10) ? <button className="n6-btn red" onClick={() => cancel(a.id)}>İptal et</button> : null}</td></tr>
+                      ))}</tbody></table>
+                  ) : <p style={{ margin: 0, color: "var(--muted)" }}>Henüz randevunuz yok.</p>}
+                </div>
+              }
+            />
           </>)}
 
           {tab === "dersler" && (<>
             <h2 className="disp">Derslerim</h2>
             <p className="hint">Size atanan dersler. İptal ve değişikliklerde e-posta ve bildirim alırsınız.</p>
-            <div className="n6-box n6-scroll">
-              {data.teaching?.length ? (
-                <table className="n6-tbl"><thead><tr><th>Tarih</th><th>Saat</th><th>Ders</th><th>Üye</th><th>Durum</th></tr></thead>
-                  <tbody>{data.teaching.map((a: any) => (<tr key={a.id}><td>{fmt(a.date)}</td><td>{a.time}</td><td>{a.lesson}</td><td>{a.member_name}</td><td><span className={`n6-st ${a.status}`}>{ST[a.status]}</span></td></tr>))}</tbody></table>
-              ) : <p style={{ margin: 0, color: "var(--muted)" }}>Size atanmış ders yok.</p>}
-            </div>
+            <ApptCalendar
+              appts={data.teaching ?? []}
+              who={(a) => `${a.member_name}${a.member_phone ? " · " + a.member_phone : ""}`}
+              list={
+                <div className="n6-box n6-scroll">
+                  {data.teaching?.length ? (
+                    <table className="n6-tbl"><thead><tr><th>Tarih</th><th>Saat</th><th>Ders</th><th>Üye</th><th>Durum</th></tr></thead>
+                      <tbody>{data.teaching.map((a: any) => (<tr key={a.id}><td>{fmt(a.date)}</td><td>{a.time}</td><td>{a.lesson}</td><td>{a.member_name}</td><td><span className={`n6-st ${a.status}`}>{ST[a.status]}</span></td></tr>))}</tbody></table>
+                  ) : <p style={{ margin: 0, color: "var(--muted)" }}>Size atanmış ders yok.</p>}
+                </div>
+              }
+            />
           </>)}
 
-          {tab === "icerik" && (<><h2 className="disp">Ders içerikleri</h2><p className="hint">Stüdyonun ders kategorileri ve alt başlıkları.</p><LessonsAccordion site={site} /></>)}
+          {tab === "icerik" && (<><h2 className="disp">Ders içerikleri</h2><p className="hint">Stüdyonun ders paketleri ve açıklamaları.</p><Packages site={site} title={false} /></>)}
 
           {tab === "program" && (<>
             <h2 className="disp">Ders programı</h2>
-            <div className="n6-box n6-scroll"><table className="n6-tbl"><thead><tr><th>Gün</th><th>Saat</th><th>Ders</th><th>Eğitmen</th></tr></thead>
-              <tbody>{DAYS.flatMap((d) => (site.schedule as any[]).filter((r) => r.day === d).map((r) => (<tr key={r.id}><td>{d}</td><td>{r.time}</td><td>{r.lesson}</td><td>{r.instructor || "-"}</td></tr>)))}</tbody></table></div>
+            <WeekSchedule rows={site.schedule as any[]} book={!isIns} dark={false} />
           </>)}
 
           {tab === "online" && data.online && (<>

@@ -231,7 +231,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-export function Lightbox({ items, index, onClose, free = false }: { items: { image: string; caption?: string | null }[]; index: number; onClose: () => void; free?: boolean }) {
+export function Lightbox({ items, index, onClose, free = false, natural = false }: { items: { image: string; caption?: string | null }[]; index: number; onClose: () => void; free?: boolean; natural?: boolean }) {
   const [i, setI] = useState(index);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -245,7 +245,7 @@ export function Lightbox({ items, index, onClose, free = false }: { items: { ima
   const it = items[i];
   if (!it) return null;
   return (
-    <div className={`n6-lb${free ? " free" : ""}`} onClick={onClose} role="dialog" aria-modal="true">
+    <div className={`n6-lb${free ? " free" : ""}${natural ? " nat" : ""}`} onClick={onClose} role="dialog" aria-modal="true">
       <img src={media(it.image)} alt={it.caption ?? ""} onClick={(e) => e.stopPropagation()} />
       {it.caption && <div className="cap">{it.caption}</div>}
       <button className="x" aria-label="Kapat" onClick={onClose}><Icon n="x" /></button>

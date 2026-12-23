@@ -19,7 +19,7 @@ const TABLES: Record<string, string[]> = {
   lessons: ["category_id", "name", "description", "image", "sort"],
   online_cards: ["title", "text", "image", "sort"],
   gallery: ["image", "caption", "sort"],
-  reviews: ["author", "rating", "text", "date", "sort"],
+  reviews: ["author", "rating", "text", "date", "photo", "sort"],
   schedule: ["day", "time", "lesson", "instructor", "sort"],
 };
 const SETTING_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "google", "notify_email", "texts"];

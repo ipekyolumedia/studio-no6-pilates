@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { media, fetchSite, Chrome, Icon, Lightbox, Modal, siteHead, type SiteData } from "@/components/no6/ui";
-import { LessonsAccordion } from "@/components/no6/blocks";
+import { Packages } from "@/components/no6/studio";
 
 export const Route = createFileRoute("/biz-kimiz")({
   loader: () => fetchSite(),
@@ -76,8 +76,8 @@ function About() {
 
       <section className="n6-sec n6-cream" id="derslerimiz">
         <div className="wrap">
-          <div className="n6-sh"><div><span className="mono k">Derslerimiz</span><h2 className="disp">Pilates, Reformer, Cadillac ve daha fazlası.</h2><p>Bir derse dokunduğunda alt başlıkları açılır; alt başlığa dokunarak görsel ve açıklamasını görebilirsin.</p></div></div>
-          <LessonsAccordion site={site} />
+          <div className="n6-sh"><div><span className="mono k">Ders paketlerimiz</span><h2 className="disp">Reformer, Cadillac, Chair ve daha fazlası.</h2><p>Bir paketin üzerine gel ya da dokun, ders hakkında kısa açıklama açılsın.</p></div></div>
+          <Packages site={site} title={false} />
         </div>
       </section>
 
