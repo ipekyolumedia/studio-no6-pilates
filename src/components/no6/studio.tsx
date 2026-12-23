@@ -189,12 +189,18 @@ export function StudioFlow({ site }: { site: SiteData }) {
 function initials(n: string) {
   return n.split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toLocaleUpperCase("tr");
 }
+/** Fotoğraf listesi dizi ya da JSON metni olarak gelebilir. */
+function toList(v: unknown): string[] {
+  if (Array.isArray(v)) return v.filter((x) => typeof x === "string");
+  if (typeof v === "string") { try { const j = JSON.parse(v); return Array.isArray(j) ? j.filter((x) => typeof x === "string") : []; } catch { return []; } }
+  return [];
+}
 export function ReviewsFlow({ site }: { site: SiteData }) {
   const c = (site.settings as any).contact as Record<string, string>;
   const g = site.google as null | { rating: number | null; count: number | null; url: string | null; reviews: any[] };
   type Rv = { author: string; rating: number; text: string; date: string; photo: string | null; images: string[] };
   const list: Rv[] = [
-    ...(site.reviews as any[]).map((r) => ({ author: r.author, rating: r.rating, text: r.text, date: r.date, photo: r.photo, images: (r.images ?? []) as string[] })),
+    ...(site.reviews as any[]).map((r) => ({ author: r.author, rating: r.rating, text: r.text, date: r.date, photo: r.photo, images: toList(r.images) })),
     ...(g?.reviews ?? []).map((r: any) => ({ ...r, images: [] as string[] })),
   ];
   const url = c.google_reviews_url || g?.url || c.maps;
