@@ -96,7 +96,7 @@ export function StudioFlow({ site }: { site: SiteData }) {
   const list = useMemo(() => [...items, ...items], [items]);
 
   useEffect(() => {
-    const w = wrap.current, t = track.current;
+    const w = wrap.current as HTMLDivElement, t = track.current as HTMLDivElement;
     if (!w || !t || !items.length) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const els = Array.from(t.children) as HTMLElement[];
@@ -192,9 +192,10 @@ function initials(n: string) {
 export function ReviewsFlow({ site }: { site: SiteData }) {
   const c = (site.settings as any).contact as Record<string, string>;
   const g = site.google as null | { rating: number | null; count: number | null; url: string | null; reviews: any[] };
-  const list = [
+  type Rv = { author: string; rating: number; text: string; date: string; photo: string | null; images: string[] };
+  const list: Rv[] = [
     ...(site.reviews as any[]).map((r) => ({ author: r.author, rating: r.rating, text: r.text, date: r.date, photo: r.photo, images: (r.images ?? []) as string[] })),
-    ...(g?.reviews ?? []).map((r) => ({ ...r, images: [] as string[] })),
+    ...(g?.reviews ?? []).map((r: any) => ({ ...r, images: [] as string[] })),
   ];
   const url = c.google_reviews_url || g?.url || c.maps;
   const rating = g?.rating ? g.rating.toFixed(1).replace(".", ",") : c.google_rating;
