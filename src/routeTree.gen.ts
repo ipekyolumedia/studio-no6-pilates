@@ -14,6 +14,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as ApiSRouteImport } from './routes/api/s'
 import { Route as ApiPublicRouteImport } from './routes/api/public'
+import { Route as ApiMailqRouteImport } from './routes/api/mailq'
 import { Route as ApiImgRouteImport } from './routes/api/img'
 
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
@@ -41,6 +42,11 @@ const ApiPublicRoute = ApiPublicRouteImport.update({
   path: '/api/public',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMailqRoute = ApiMailqRouteImport.update({
+  id: '/api/mailq',
+  path: '/api/mailq',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiImgRoute = ApiImgRouteImport.update({
   id: '/api/img',
   path: '/api/img',
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/api/img': typeof ApiImgRoute
+  '/api/mailq': typeof ApiMailqRoute
   '/api/public': typeof ApiPublicRoute
   '/api/s': typeof ApiSRoute
   '/api/upload': typeof ApiUploadRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/api/img': typeof ApiImgRoute
+  '/api/mailq': typeof ApiMailqRoute
   '/api/public': typeof ApiPublicRoute
   '/api/s': typeof ApiSRoute
   '/api/upload': typeof ApiUploadRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/api/img': typeof ApiImgRoute
+  '/api/mailq': typeof ApiMailqRoute
   '/api/public': typeof ApiPublicRoute
   '/api/s': typeof ApiSRoute
   '/api/upload': typeof ApiUploadRoute
@@ -75,15 +84,28 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/robots.txt' | '/api/img' | '/api/public' | '/api/s' | '/api/upload'
+    | '/'
+    | '/robots.txt'
+    | '/api/img'
+    | '/api/mailq'
+    | '/api/public'
+    | '/api/s'
+    | '/api/upload'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/robots.txt' | '/api/img' | '/api/public' | '/api/s' | '/api/upload'
+    | '/'
+    | '/robots.txt'
+    | '/api/img'
+    | '/api/mailq'
+    | '/api/public'
+    | '/api/s'
+    | '/api/upload'
   id:
     | '__root__'
     | '/'
     | '/robots.txt'
     | '/api/img'
+    | '/api/mailq'
     | '/api/public'
     | '/api/s'
     | '/api/upload'
@@ -93,6 +115,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   ApiImgRoute: typeof ApiImgRoute
+  ApiMailqRoute: typeof ApiMailqRoute
   ApiPublicRoute: typeof ApiPublicRoute
   ApiSRoute: typeof ApiSRoute
   ApiUploadRoute: typeof ApiUploadRoute
@@ -135,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mailq': {
+      id: '/api/mailq'
+      path: '/api/mailq'
+      fullPath: '/api/mailq'
+      preLoaderRoute: typeof ApiMailqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/img': {
       id: '/api/img'
       path: '/api/img'
@@ -149,6 +179,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   ApiImgRoute: ApiImgRoute,
+  ApiMailqRoute: ApiMailqRoute,
   ApiPublicRoute: ApiPublicRoute,
   ApiSRoute: ApiSRoute,
   ApiUploadRoute: ApiUploadRoute,

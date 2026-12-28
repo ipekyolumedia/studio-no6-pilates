@@ -728,3 +728,6 @@ form.bk-md{display:grid;gap:12px}
 .bk-savebar .n6-submit{box-shadow:0 18px 40px -18px rgba(0,0,0,.5)}
 .bk-steps{margin:0 0 14px;padding-left:20px;line-height:1.8;font-size:14px}
 .bk-code{background:#1f1a18;color:#efd2c2;padding:16px;border-radius:14px;font-size:12px;line-height:1.5;overflow:auto;max-height:320px;white-space:pre}
+.bk-side .n6-submit{background:#fff;color:var(--ink)}
+.bk-side .n6-submit:hover{background:var(--blush)}
+@media(max-width:640px){.bk-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.bk-chips button{flex:none}.bk-md{padding:22px 18px}.bk-md h2{font-size:27px}}
