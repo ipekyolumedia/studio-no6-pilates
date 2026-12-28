@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { path, media, fetchSite, api, Consents, Icon, Logo, Marquee, Modal, Msg, panelPath, siteHead, useMe, type SiteData } from "@/components/no6/ui";
+import { path, media, fetchSite, api, Consents, Icon, Logo, Marquee, Modal, Msg, panelPath, siteHead, useMe, type SiteData, t } from "@/components/no6/ui";
 
 export const Route = createFileRoute("/giris")({
   loader: () => fetchSite(),
@@ -62,8 +62,8 @@ function Login() {
         <div className="side">
           <img src={media(s.hero?.image || "/assets/reformer.jpg")} alt="" />
           <Link to="/"><Logo /></Link>
-          <div><span className="mono" style={{ color: "#efd2c2" }}>Üyelik</span><h2 className="disp" style={{ marginTop: 14 }}>Yerini ayırt, ilerlemeni takip et.</h2><p style={{ color: "rgba(255,255,255,.7)", lineHeight: 1.6, maxWidth: 420 }}>Üye olduktan sonra web sitemizden randevu oluşturabilir, ders iptali ve değişikliklerinden anında haberdar olabilirsin.</p></div>
-          <span className="mono" style={{ color: "rgba(255,255,255,.5)" }}>İncek · Çankaya / Ankara</span>
+          <div><span className="mono" style={{ color: "#efd2c2" }}>{t("gi_k")}</span><h2 className="disp" style={{ marginTop: 14 }}>{t("gi_title")}</h2><p style={{ color: "rgba(255,255,255,.7)", lineHeight: 1.6, maxWidth: 420 }}>{t("gi_text")}</p></div>
+          <span className="mono" style={{ color: "rgba(255,255,255,.5)" }}>{t("gi_loc")}</span>
         </div>
         <div className="main">
           <Link to="/" className="n6-btn ghost" style={{ alignSelf: "flex-start" }}><Icon n="arrowl" s={16} />Ana sayfa</Link>
@@ -72,8 +72,8 @@ function Login() {
             <div className="n6-msg ok">{me.name} olarak giriş yaptınız. <Link to={panelPath(me.role)} className="n6-link">Hesabınıza gidin</Link></div>
           ) : null}
           <div className="n6-seg2" role="tablist">
-            <button role="tab" aria-selected={mode === "login"} onClick={() => { setMode("login"); setMsg(null); }}>Üye Girişi</button>
-            <button role="tab" aria-selected={mode === "register"} onClick={() => { setMode("register"); setMsg(null); }}>Üye Ol</button>
+            <button role="tab" aria-selected={mode === "login"} onClick={() => { setMode("login"); setMsg(null); }}>{t("gi_tab_login")}</button>
+            <button role="tab" aria-selected={mode === "register"} onClick={() => { setMode("register"); setMsg(null); }}>{t("gi_tab_reg")}</button>
           </div>
           <form className="n6-form" onSubmit={submitMember}>
             {mode === "register" && field("name", "Ad Soyad", "text", "name")}
@@ -86,7 +86,7 @@ function Login() {
           </form>
 
           <div className="n6-staffbox">
-            <button onClick={() => { setStaffMode(staffMode ? null : "login"); setSmsg(null); }}>Yönetici ve eğitmen girişi <Icon n="chev" s={16} /></button>
+            <button onClick={() => { setStaffMode(staffMode ? null : "login"); setSmsg(null); }}>{t("gi_staff")} <Icon n="chev" s={16} /></button>
             {staffMode && (
               <form className="n6-form" style={{ marginTop: 16 }} onSubmit={submitStaff}>
                 <div className="n6-row">

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { media, fetchSite, Chrome, Icon, Lightbox, Modal, siteHead, type SiteData } from "@/components/no6/ui";
+import { media, fetchSite, Chrome, Icon, Lightbox, Modal, siteHead, t, type SiteData } from "@/components/no6/ui";
 import { Packages } from "@/components/no6/studio";
 
 export const Route = createFileRoute("/biz-kimiz")({
@@ -21,11 +21,11 @@ function About() {
     <Chrome site={site} solid active="/biz-kimiz">
       <section className="n6-phero">
         <div className="wrap">
-          <span className="mono" style={{ color: "#efd2c2" }}>Biz kimiz</span>
+          <span className="mono" style={{ color: "#efd2c2" }}>{t("ab_k")}</span>
           <h1 className="disp">Studio No:<span className="six">6</span> Pilates</h1>
-          <p>Hakkımızda, misyonumuz ve vizyonumuz, kadromuz ve derslerimiz.</p>
+          {t("ab_lead") && <p>{t("ab_lead")}</p>}
           <div className="n6-tabsh" style={{ marginTop: 26 }}>
-            {[["hakkimizda", "Hakkımızda"], ["misyon", "Misyon ve Vizyon"], ["kadromuz", "Kadromuz"], ["derslerimiz", "Derslerimiz"]].map(([h, l]) => (
+            {[["hakkimizda", t("ab_tab1")], ["misyon", t("ab_tab2")], ["kadromuz", t("ab_tab3")], ["derslerimiz", t("ab_tab4")]].filter(([, l]) => l).map(([h, l]) => (
               <a key={h} href={`#${h}`} className="n6-btn ghost" style={{ color: "#fff", borderColor: "rgba(255,255,255,.2)" }}>{l}</a>
             ))}
           </div>
@@ -34,21 +34,21 @@ function About() {
 
       <section className="n6-sec" id="hakkimizda">
         <div className="wrap n6-about">
-          <div><span className="mono k">Hakkımızda</span><h2 className="disp" style={{ fontSize: "clamp(32px,4vw,50px)", lineHeight: 1.05, margin: "12px 0 18px" }}>Merkezden başlayan hareket.</h2><p>{a.about}</p></div>
+          <div><span className="mono k">{t("ab_about_k")}</span><h2 className="disp" style={{ fontSize: "clamp(32px,4vw,50px)", lineHeight: 1.05, margin: "12px 0 18px" }}>{t("ab_about_title")}</h2><p>{a.about}</p></div>
           {a.image && <img src={media(a.image)} alt="Studio No:6 Pilates" />}
         </div>
       </section>
 
       <section className="n6-sec tight n6-cream" id="misyon">
         <div className="wrap n6-mv">
-          <div><span className="mono k">Misyonumuz</span><h3 className="disp">Doğru hareket, güvenli ilerleme.</h3><p>{a.mission}</p></div>
-          <div><span className="mono" style={{ color: "#efd2c2" }}>Vizyonumuz</span><h3 className="disp">Pilatesin güvenilir adresi.</h3><p>{a.vision}</p></div>
+          <div><span className="mono k">{t("ab_mis_k")}</span><h3 className="disp">{t("ab_mis_title")}</h3><p>{a.mission}</p></div>
+          <div><span className="mono" style={{ color: "#efd2c2" }}>{t("ab_vis_k")}</span><h3 className="disp">{t("ab_vis_title")}</h3><p>{a.vision}</p></div>
         </div>
       </section>
 
       <section className="n6-sec" id="kadromuz">
         <div className="wrap">
-          <div className="n6-sh"><div><span className="mono k">Kadromuz</span><h2 className="disp">Uzman ekibimizle tanışın.</h2></div></div>
+          <div className="n6-sh"><div><span className="mono k">{t("ab_team_k")}</span><h2 className="disp">{t("ab_team_title")}</h2></div></div>
           {cats.length > 0 && (
             <div className="n6-tabsh" role="tablist">
               {cats.map((c) => (<button key={c.id} role="tab" aria-selected={tab === c.id} onClick={() => setTab(c.id)}>{c.name}</button>))}
@@ -69,14 +69,14 @@ function About() {
               ))}
             </div>
           ) : (
-            <div className="n6-emptyc">Bu kategoride kadro bilgisi yakında eklenecek.</div>
+            <div className="n6-emptyc">{t("ab_team_empty")}</div>
           )}
         </div>
       </section>
 
       <section className="n6-sec n6-cream" id="derslerimiz">
         <div className="wrap">
-          <div className="n6-sh"><div><span className="mono k">Ders paketlerimiz</span><h2 className="disp">Reformer, Cadillac, Chair ve daha fazlası.</h2><p>Bir paketin üzerine gel ya da dokun, ders hakkında kısa açıklama açılsın.</p></div></div>
+          <div className="n6-sh"><div><span className="mono k">{t("ab_les_k")}</span><h2 className="disp">{t("ab_les_title")}</h2>{t("ab_les_note") && <p>{t("ab_les_note")}</p>}</div></div>
           <Packages site={site} title={false} />
         </div>
       </section>

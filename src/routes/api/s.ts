@@ -3,6 +3,8 @@ import {
   adminIds, clearCookie, createSession, preflight, withCors, currentUser, db, ensureSeed, getSettings, hashPassword, mailLayout,
   notify, publicData, queryAll, safeJson, sendMail, setSetting, studioEmail, timingSafeEqual, tokenFrom, type User,
 } from "../../lib/studio/core.server";
+import { bookingAction } from "../../lib/studio/booking.server";
+import { bindings } from "../../lib/bindings.server";
 
 type Body = Record<string, any>;
 const ok = (data: unknown = {}, headers?: HeadersInit) => Response.json({ ok: true, ...((data as object) ?? {}) }, { headers });
@@ -15,14 +17,14 @@ const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 const TABLES: Record<string, string[]> = {
   staff_categories: ["name", "sort"],
   staff: ["category_id", "name", "title", "bio", "photo", "certificates", "sort"],
-  lesson_categories: ["name", "description", "image", "sort"],
+  lesson_categories: ["name", "description", "image", "dur", "cap", "sort"],
   lessons: ["category_id", "name", "description", "image", "sort"],
   online_cards: ["title", "text", "image", "sort"],
   gallery: ["image", "caption", "sort"],
   reviews: ["author", "rating", "text", "date", "photo", "sort"],
   schedule: ["day", "time", "lesson", "instructor", "sort"],
 };
-const SETTING_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "google", "notify_email", "texts"];
+const SETTING_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "google", "notify_email", "texts", "copy", "booking"];
 const ROLE_TR: Record<string, string> = { member: "Üye", instructor: "Eğitmen", admin: "Yönetici" };
 const STATUS_TR: Record<string, string> = { pending: "Onay bekliyor", approved: "Onaylandı", cancelled: "İptal edildi" };
 
@@ -190,14 +192,14 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
     case "adminData": {
       const deny = needAdmin(); if (deny) return deny;
       const s = await getSettings(d);
-      delete s.__greviews; delete s.__seeded;
+      delete s.__greviews; delete s.__seeded; delete s.__mailq; delete s.__remind_at;
       const pub = await publicData();
       const users = await queryAll(d, "SELECT id, email, name, phone, role, active, credits, online_access, contract_at, created_at FROM users ORDER BY created_at DESC");
       const appointments = await queryAll(d, `SELECT a.*, u.name AS member_name, u.email AS member_email, u.phone AS member_phone, u.credits AS member_credits, i.name AS instructor_name
         FROM appointments a JOIN users u ON u.id = a.user_id LEFT JOIN users i ON i.id = a.instructor_id ORDER BY a.date DESC, a.time DESC LIMIT 300`);
       const requests = await queryAll(d, "SELECT * FROM online_requests ORDER BY id DESC LIMIT 200");
       const mails = await queryAll(d, "SELECT id, recipient, subject, status, created_at FROM mail_log ORDER BY id DESC LIMIT 60");
-      return ok({ ...pub, settings: s, users, appointments, requests, mails });
+      return ok({ ...pub, settings: s, users, appointments, requests, mails, me: { id: me!.id, name: me!.name } });
     }
 
     case "saveSetting": {
@@ -219,6 +221,8 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       const vals = cols.map((c) => {
         const v = row[c];
         if (c === "certificates") return JSON.stringify(Array.isArray(v) ? v.slice(0, 30).map((x: any) => ({ title: String(x?.title ?? "").slice(0, 200), image: String(x?.image ?? "").slice(0, 500) })) : safeJson(String(v ?? "[]"), []));
+        if (c === "dur") return Math.min(240, Math.max(10, int(v, 50)));
+        if (c === "cap") return Math.min(50, Math.max(1, int(v, 4)));
         if (c === "sort" || c === "rating" || c === "category_id") return v === "" || v == null ? (c === "category_id" ? null : 0) : int(v);
         return String(v ?? "").slice(0, 8000);
       });
@@ -278,6 +282,10 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
         d.prepare("DELETE FROM notifications WHERE user_id = ?").bind(id),
         d.prepare("UPDATE appointments SET instructor_id = NULL WHERE instructor_id = ?").bind(id),
         d.prepare("DELETE FROM appointments WHERE user_id = ?").bind(id),
+        d.prepare("DELETE FROM bookings WHERE user_id = ?").bind(id),
+        d.prepare("DELETE FROM member_packages WHERE user_id = ?").bind(id),
+        d.prepare("DELETE FROM payments WHERE user_id = ?").bind(id),
+        d.prepare("DELETE FROM member_notes WHERE user_id = ?").bind(id),
         d.prepare("DELETE FROM users WHERE id = ?").bind(id),
       ]);
       return ok();
@@ -309,8 +317,24 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       return ok({ count: new Set(ids.filter(Boolean)).size });
     }
 
-    default:
+    case "mailSetup": {
+      const deny = needAdmin(); if (deny) return deny;
+      let row = await d.prepare("SELECT value FROM settings WHERE key = '__mailq'").first<{ value: string }>();
+      let token = row ? JSON.parse(row.value) as string : "";
+      if (!token || b.renew) {
+        token = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, "0")).join("");
+        await setSetting(d, "__mailq", token);
+      }
+      const q = await d.prepare("SELECT COUNT(*) AS n FROM mail_log WHERE status = 'kuyrukta'").first<{ n: number }>();
+      const last = await d.prepare("SELECT MAX(sent_at) AS t FROM mail_log WHERE status = 'gönderildi'").first<{ t: string | null }>();
+      return ok({ token, queued: q?.n ?? 0, lastSent: last?.t ?? null, brevo: !!bindings().BREVO_API_KEY });
+    }
+
+    default: {
+      const r = await bookingAction(action, b, me, d);
+      if (r) return r;
       return fail("Bilinmeyen işlem", 404);
+    }
   }
 }
 

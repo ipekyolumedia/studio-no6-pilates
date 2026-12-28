@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { path, media, fetchSite, api, Header, Icon, Marquee, Modal, Msg, siteHead, type IconName, type SiteData } from "@/components/no6/ui";
-import { ApptCalendar, Packages, WeekSchedule } from "@/components/no6/studio";
+import { Packages, WeekSchedule } from "@/components/no6/studio";
+import { InsLessons, MemberBookings, ProfileForm, WeekGrid } from "@/components/no6/booking";
 
 export const Route = createFileRoute("/hesabim")({
   loader: () => fetchSite(),
@@ -9,8 +10,6 @@ export const Route = createFileRoute("/hesabim")({
   component: Account,
 });
 
-const ST: Record<string, string> = { pending: "Onay bekliyor", approved: "Onaylandı", cancelled: "İptal" };
-const fmt = (d: string) => d.split("-").reverse().join(".");
 
 function Account() {
   const site = Route.useLoaderData() as SiteData;
@@ -25,7 +24,7 @@ function Account() {
     if (!r.ok) { window.location.href = path("/giris?r=/hesabim"); return; }
     setData(r);
     if (r.user.role === "admin") window.location.href = path("/yonetim");
-    if (r.user.role === "instructor") setTab((t) => (t === "randevu" ? "dersler" : t));
+    if (r.user.role === "instructor") setTab((t) => (t === "randevu" ? "takvim" : t));
   }, []);
   useEffect(() => { void load(); }, [load]);
   if (!data) return (<div className="n6"><Marquee m={s.marquee} /><Header solid /><div className="wrap" style={{ padding: 60 }}>Yükleniyor</div></div>);
@@ -33,16 +32,10 @@ function Account() {
   const isIns = u.role === "instructor";
   const unread = (data.notifications as any[]).filter((n) => !n.read).length;
   const tabs: [string, string, IconName, number?][] = isIns
-    ? [["dersler", "Derslerim", "calendar"], ["icerik", "Ders içerikleri", "layers"], ["program", "Ders programı", "clock"], ["online", "Online içerik", "video"], ["bildirim", "Bildirimler", "bell", unread], ["sozlesme", "Sözleşmem", "doc"]]
-    : [["randevu", "Randevularım", "calendar"], ["program", "Ders programı", "clock"], ["bildirim", "Bildirimler", "bell", unread], ...(data.online ? [["online", "Online içerik", "video"] as [string, string, IconName]] : [])];
+    ? [["takvim", "Takvim", "calendar"], ["dersler", "Derslerim", "check"], ["icerik", "Ders içerikleri", "layers"], ["program", "Ders programı", "clock"], ["online", "Online içerik", "video"], ["bildirim", "Bildirimler", "bell", unread], ["sozlesme", "Sözleşmem", "doc"], ["profil", "Profil", "user"]]
+    : [["randevu", "Randevularım", "calendar"], ["program", "Ders programı", "clock"], ["bildirim", "Bildirimler", "bell", unread], ...(data.online ? [["online", "Online içerik", "video"] as [string, string, IconName]] : []), ["profil", "Profil", "user"]];
 
   const logout = async () => { await api("logout"); window.location.href = path("/"); };
-  const cancel = async (id: number) => {
-    if (!window.confirm("Randevuyu iptal etmek istiyor musunuz?")) return;
-    const r = await api("cancelMine", { id });
-    setMsg(r.ok ? { t: "ok", s: "Randevu iptal edildi, stüdyoya bildirim gönderildi." } : { t: "err", s: r.error ?? "İptal edilemedi" });
-    void load();
-  };
   const readAll = async () => { await api("markRead"); void load(); };
   const accept = async () => {
     const r = await api("acceptContract", { contract: agree });
@@ -71,42 +64,23 @@ function Account() {
           )}
 
           {tab === "randevu" && (<>
-            <h2 className="disp">Randevularım</h2>
-            <p className="hint">Kalan kullanım hakkınız: <b>{u.credits} ders</b>. Onaylanan her randevu bir hak kullanır; iptal edilen randevunun hakkı iade edilir.</p>
-            <div className="n6-row" style={{ marginBottom: 16 }}><Link className="n6-btn" to="/randevu"><Icon n="plus" s={16} />Yeni randevu</Link></div>
-            <ApptCalendar
-              appts={data.appointments}
-              actions={(a, close) => (a.status !== "cancelled" && a.date >= new Date().toISOString().slice(0, 10) ? <button className="n6-btn red" onClick={() => { close(); void cancel(a.id); }}>Randevuyu iptal et</button> : <span className="hint" style={{ margin: 0 }}>Bu randevu için işlem yok.</span>)}
-              list={
-                <div className="n6-box n6-scroll">
-                  {data.appointments.length ? (
-                    <table className="n6-tbl"><thead><tr><th>Tarih</th><th>Saat</th><th>Ders</th><th>Eğitmen</th><th>Durum</th><th /></tr></thead>
-                      <tbody>{data.appointments.map((a: any) => (
-                        <tr key={a.id}><td>{fmt(a.date)}</td><td>{a.time}</td><td>{a.lesson}</td><td>{a.instructor_name ?? "-"}</td><td><span className={`n6-st ${a.status}`}>{ST[a.status]}</span></td>
-                          <td>{a.status !== "cancelled" && a.date >= new Date().toISOString().slice(0, 10) ? <button className="n6-btn red" onClick={() => cancel(a.id)}>İptal et</button> : null}</td></tr>
-                      ))}</tbody></table>
-                  ) : <p style={{ margin: 0, color: "var(--muted)" }}>Henüz randevunuz yok.</p>}
-                </div>
-              }
-            />
+            <div className="n6-sh" style={{ marginBottom: 14 }}><h2 className="disp" style={{ margin: 0 }}>Randevularım</h2><Link className="n6-btn" to="/randevu"><Icon n="plus" s={16} />Yer ayır</Link></div>
+            <MemberBookings />
+          </>)}
+
+          {tab === "takvim" && (<>
+            <h2 className="disp">Takvim</h2>
+            <p className="hint">Derslerini takvime ekle; bir derse tıklayınca katılımcıları görür, ders geçtikten sonra yoklama alırsın. Boş bir saate tıklayarak da ders ekleyebilirsin.</p>
+            <WeekGrid role="instructor" meId={u.id} lessons={site.lessonCategories as any[]} instructors={[{ id: u.id, name: u.name, role: "instructor", active: 1 }]} />
           </>)}
 
           {tab === "dersler" && (<>
             <h2 className="disp">Derslerim</h2>
-            <p className="hint">Size atanan dersler. İptal ve değişikliklerde e-posta ve bildirim alırsınız.</p>
-            <ApptCalendar
-              appts={data.teaching ?? []}
-              who={(a) => `${a.member_name}${a.member_phone ? " · " + a.member_phone : ""}`}
-              list={
-                <div className="n6-box n6-scroll">
-                  {data.teaching?.length ? (
-                    <table className="n6-tbl"><thead><tr><th>Tarih</th><th>Saat</th><th>Ders</th><th>Üye</th><th>Durum</th></tr></thead>
-                      <tbody>{data.teaching.map((a: any) => (<tr key={a.id}><td>{fmt(a.date)}</td><td>{a.time}</td><td>{a.lesson}</td><td>{a.member_name}</td><td><span className={`n6-st ${a.status}`}>{ST[a.status]}</span></td></tr>))}</tbody></table>
-                  ) : <p style={{ margin: 0, color: "var(--muted)" }}>Size atanmış ders yok.</p>}
-                </div>
-              }
-            />
+            <p className="hint">Bu haftaki derslerin, yoklama bekleyenler ve önümüzdeki iki hafta. Yeni randevu ve iptallerde e-posta ve bildirim alırsın.</p>
+            <InsLessons role="instructor" />
           </>)}
+
+          {tab === "profil" && (<><h2 className="disp">Profil</h2><ProfileForm user={u} onSaved={load} /></>)}
 
           {tab === "icerik" && (<><h2 className="disp">Ders içerikleri</h2><p className="hint">Stüdyonun ders paketleri ve açıklamaları.</p><Packages site={site} title={false} /></>)}
 

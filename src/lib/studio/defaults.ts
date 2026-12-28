@@ -57,7 +57,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   },
 };
 
-export const PUBLIC_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "texts"];
+export const PUBLIC_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "texts", "copy"];
 
 export const SEED_SQL: string[] = [
   `INSERT INTO staff_categories (name, sort) VALUES ('Eğitmenlerimiz', 1), ('Diyetisyenlerimiz', 2)`,

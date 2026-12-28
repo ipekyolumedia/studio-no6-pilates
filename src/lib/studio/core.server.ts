@@ -173,7 +173,8 @@ export function mailLayout(title: string, rows: [string, string][] , intro = "")
 export async function sendMail(d: D1Database, to: string | null | undefined, subject: string, html: string) {
   if (!to) return false;
   const { BREVO_API_KEY, MAIL_FROM_EMAIL, MAIL_FROM_NAME } = bindings();
-  let status = "gönderilmedi (BREVO_API_KEY tanımlı değil)";
+  // Brevo anahtarı yoksa e-posta kuyruğa yazılır; stüdyonun Google hesabındaki Apps Script kuyruğu düzenli gönderir.
+  let status = "kuyrukta";
   if (BREVO_API_KEY) {
     try {
       const r = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -191,7 +192,7 @@ export async function sendMail(d: D1Database, to: string | null | undefined, sub
       status = "hata";
     }
   }
-  await d.prepare("INSERT INTO mail_log (recipient, subject, body, status) VALUES (?, ?, ?, ?)").bind(to, subject, html, status).run();
+  await d.prepare("INSERT INTO mail_log (recipient, subject, body, status, sent_at) VALUES (?, ?, ?, ?, ?)").bind(to, subject, html, status, status === "gönderildi" ? new Date().toISOString() : null).run();
   return status === "gönderildi";
 }
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { authHeader, API, path, media, api, Icon, Logo, Msg, type IconName } from "@/components/no6/ui";
 import { DAYS } from "@/components/no6/blocks";
 import { ApptCalendar, WeekSchedule } from "@/components/no6/studio";
+import { AdminCalendar, AdminDash, AdminMembers, AdminRules, CopyEditor, MailSetup, useBk } from "@/components/no6/booking-admin";
 
 export const Route = createFileRoute("/yonetim")({
   head: () => ({ meta: [{ title: "Yönetim Paneli | Studio No:6 Pilates" }, { name: "robots", content: "noindex" }] }),
@@ -15,17 +16,16 @@ const ST: Record<string, string> = { pending: "Onay bekliyor", approved: "Onayla
 const ROLE: Record<string, string> = { member: "Üye", instructor: "Eğitmen", admin: "Yönetici" };
 const fmt = (d: string) => d.split("-").reverse().join(".");
 
-const TABS: [string, string, IconName][] = [
-  ["genel", "Genel ve kayan yazı", "settings"], ["hakkimizda", "Hakkımızda", "info"], ["kadro", "Kadromuz", "users"],
-  ["dersler", "Derslerimiz", "layers"], ["online", "Online dersler", "video"], ["program", "Ders programı", "clock"],
-  ["galeri", "Stüdyo görselleri", "image"], ["yorumlar", "Yorumlar", "star"], ["randevular", "Randevular", "calendar"],
-  ["kullanicilar", "Üyeler ve eğitmenler", "user"], ["bildirim", "Bildirim gönder", "bell"], ["talepler", "Online ders talepleri", "mail"],
-  ["metinler", "KVKK ve sözleşme", "doc"], ["eposta", "E-posta kayıtları", "mail"],
+const TAB_GROUPS: [string, [string, string, IconName][]][] = [
+  ["Randevu sistemi", [["rz_ozet", "Özet", "settings"], ["rz_takvim", "Takvim", "calendar"], ["rz_uyeler", "Üyeler", "users"], ["rz_kural", "Paketler ve kurallar", "layers"]]],
+  ["Site içeriği", [["genel", "Genel, açılış ve kayan yazı", "image"], ["sitemetin", "Site metinleri", "edit"], ["hakkimizda", "Hakkımızda", "info"], ["kadro", "Kadromuz", "users"], ["dersler", "Derslerimiz", "layers"], ["online", "Online dersler", "video"], ["program", "Ders programı", "clock"], ["galeri", "Stüdyo görselleri", "image"], ["yorumlar", "Yorumlar", "star"]]],
+  ["Hesaplar ve iletişim", [["kullanicilar", "Hesaplar ve eğitmenler", "user"], ["bildirim", "Bildirim gönder", "bell"], ["talepler", "Online ders talepleri", "mail"], ["metinler", "KVKK ve sözleşme", "doc"], ["eposta", "E-posta", "mail"]]],
 ];
 
 function Admin() {
   const [d, setD] = useState<any>(null);
-  const [tab, setTab] = useState("genel");
+  const [tab, setTab] = useState("rz_ozet");
+  const { bk, load: loadBk } = useBk();
   const [msg, setMsg] = useState<{ t: "ok" | "err"; s: string } | null>(null);
   const load = useCallback(async () => {
     const r = await api("adminData");
@@ -52,21 +52,33 @@ function Admin() {
       <div className="n6-dash">
         <aside className="n6-side">
           <div style={{ padding: "6px 12px 14px", color: "#fff" }}><b>Yönetim paneli</b></div>
-          {TABS.map(([k, l, ic]) => (
-            <button key={k} aria-selected={tab === k} onClick={() => setTab(k)}><Icon n={ic} s={18} />{l}
-              {k === "randevular" && pending ? <span className="badge">{pending}</span> : null}
-              {k === "kullanicilar" && pendingUsers ? <span className="badge">{pendingUsers}</span> : null}
-            </button>
+          {TAB_GROUPS.map(([g, items]) => (
+            <div key={g} className="n6-sideg"><span>{g}</span>
+              {[...items, ...(g === "Randevu sistemi" && d.appointments.length ? [["randevular", "Eski randevu talepleri", "doc"] as [string, string, IconName]] : [])].map(([k, l, ic]) => (
+                <button key={k} aria-selected={tab === k} onClick={() => { setTab(k); window.scrollTo({ top: 0 }); }}><Icon n={ic} s={18} />{l}
+                  {k === "randevular" && pending ? <span className="badge">{pending}</span> : null}
+                  {k === "kullanicilar" && pendingUsers ? <span className="badge">{pendingUsers}</span> : null}
+                  {k === "rz_uyeler" && bk ? (() => { const n = (bk.members as any[]).filter((m) => m.status.k === "soon" || m.status.k === "late" || m.status.k === "done").length; return n ? <span className="badge">{n}</span> : null; })() : null}
+                </button>
+              ))}
+            </div>
           ))}
         </aside>
         <main className="n6-main">
-          <div style={{ position: "sticky", top: 8, zIndex: 5 }}><Msg m={msg} /></div>
+          <div style={{ position: "sticky", top: 8, zIndex: 95 }}><Msg m={msg} /></div>
+
+          {tab.startsWith("rz_") && !bk && <div className="n6-panelbox">Randevu verileri yükleniyor</div>}
+          {tab === "rz_ozet" && bk && (<><h2 className="disp">Özet</h2><p className="hint">Bu haftanın durumu, bugünün dersleri, bitmek üzere olan paketler ve boş yerler.</p><AdminDash bk={bk} reload={loadBk} go={setTab} /></>)}
+          {tab === "rz_takvim" && bk && (<><h2 className="disp">Takvim</h2><p className="hint">Bir derse tıklayınca katılımcıları görür, üye ekler, yoklama alır ya da dersi kaldırırsınız. Boş saate tıklayarak ders eklersiniz. Kaldırılan derslerde kayıtlı üyelere ve hocaya e-posta gider.</p><AdminCalendar bk={bk} meId={d.me?.id ?? 0} /></>)}
+          {tab === "rz_uyeler" && bk && (<><h2 className="disp">Üyeler</h2><p className="hint">Üye bilgileri, paketler, ödemeler, notlar ve ders geçmişi. "Dosya" ile üyenin tüm bilgilerini açar, güncellersiniz.</p><AdminMembers bk={bk} reload={() => { void loadBk(); void load(); }} flash={flash} /></>)}
+          {tab === "rz_kural" && bk && (<><h2 className="disp">Paketler ve kurallar</h2><AdminRules bk={bk} reload={loadBk} flash={flash} /></>)}
+          {tab === "sitemetin" && (<><h2 className="disp">Site metinleri</h2><p className="hint">Sitedeki başlıklar, alt başlıklar, açıklamalar, buton ve uyarı yazıları. Bir bölümü açıp metni değiştirin, en alttaki butonla kaydedin. Uyarı ve açıklama alanlarını boş bırakırsanız sitede görünmez. Slogan, Hakkımızda, kayan yazı ve iletişim bilgileri kendi sekmelerindedir.</p><CopyEditor stored={d.settings.copy} reload={load} flash={flash} /></>)}
 
           {tab === "genel" && (<>
             <h2 className="disp">Genel ayarlar</h2>
             <p className="hint">Sitenin en üstündeki kayan yazı, açılış sloganı, iletişim bilgileri ve bildirim e-postası.</p>
             <SettingCard {...P} title="Kayan yazı" k="marquee" data={d.settings.marquee} fields={[{ f: "text", label: "Kayan yazı metni", type: "textarea" }, { f: "bg", label: "Arka plan rengi", type: "color" }, { f: "color", label: "Yazı rengi", type: "color" }]} preview={(v) => (<div style={{ background: v.bg, color: v.color, padding: "10px 14px", borderRadius: 10, fontSize: 13, overflow: "hidden", whiteSpace: "nowrap" }}>{v.text}</div>)} />
-            <SettingCard {...P} title="Açılış (slogan)" k="hero" data={d.settings.hero} fields={[{ f: "slogan", label: "Slogan" }, { f: "sub", label: "Slogan altı açıklama", type: "textarea" }, { f: "bg", label: "Açılış arka plan görseli", type: "image" }, { f: "online_title", label: "Online ders kutusu başlığı" }, { f: "online_text", label: "Online ders kutusu açıklaması", type: "textarea" }]} />
+            <SettingCard {...P} title="Açılış: arka plan görseli, slogan ve online ders kutusu" k="hero" data={d.settings.hero} fields={[{ f: "slogan", label: "Slogan" }, { f: "sub", label: "Slogan altı açıklama", type: "textarea" }, { f: "bg", label: "Açılış arka plan görseli (ana sayfanın en üstündeki büyük fotoğraf; yatay ve en az 1600 px genişlik önerilir)", type: "image" }, { f: "online_title", label: "Online ders kutusu başlığı" }, { f: "online_text", label: "Online ders kutusu açıklaması", type: "textarea" }]} />
             <SettingCard {...P} title="İletişim" k="contact" data={d.settings.contact} fields={[{ f: "phone", label: "Telefon (görünen)" }, { f: "whatsapp", label: "WhatsApp numarası (90 ile, boşluksuz)" }, { f: "instagram", label: "Instagram adresi" }, { f: "maps", label: "Konum / Google Haritalar linki" }, { f: "address", label: "Adres" }, { f: "hours", label: "Çalışma saatleri" }, { f: "google_reviews_url", label: "Google yorumları linki" }, { f: "google_rating", label: "Google puanı (ör. 4,9)" }, { f: "google_count", label: "Google yorum sayısı" }]} />
             <SettingCard {...P} title="Randevu ve form e-postaları" k="notify_email" data={d.settings.notify_email} fields={[{ f: "email", label: "Randevu ve online ders formlarının gideceği e-posta" }]} />
             <SettingCard {...P} title="Gerçek Google yorumları (isteğe bağlı)" k="google" data={d.settings.google} fields={[{ f: "place_id", label: "Google Place ID", hint: "GOOGLE_PLACES_API_KEY tanımlıysa yorumlar Google'dan otomatik çekilir (en fazla 5 yorum, 6 saatte bir yenilenir)." }]} />
@@ -137,8 +149,9 @@ function Admin() {
           </>)}
 
           {tab === "eposta" && (<>
-            <h2 className="disp">E-posta kayıtları</h2>
-            <p className="hint">Son 60 e-posta. "Gönderilmedi" görünüyorsa Cloudflare'de BREVO_API_KEY tanımlanmalı.</p>
+            <h2 className="disp">E-posta</h2>
+            <p className="hint">Randevu, iptal, paket ve hesap e-postaları üyelere, eğitmenlere ve yöneticilere otomatik gider. Aşağıda gönderim ayarı ve son 60 e-posta var.</p>
+            <MailSetup flash={flash} />
             <div className="n6-box n6-scroll"><table className="n6-tbl"><thead><tr><th>Tarih</th><th>Alıcı</th><th>Konu</th><th>Durum</th></tr></thead>
               <tbody>{d.mails.map((m: any) => (<tr key={m.id}><td>{new Date(m.created_at + "Z").toLocaleString("tr-TR")}</td><td>{m.recipient}</td><td>{m.subject}</td><td>{m.status}</td></tr>))}</tbody></table></div>
           </>)}

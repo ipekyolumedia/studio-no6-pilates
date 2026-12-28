@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { publicData } from "../../lib/studio/core.server";
+import { setCopy, t } from "../../lib/studio/copy";
+export { t };
 
 
 export type SiteData = Awaited<ReturnType<typeof publicData>>;
@@ -48,7 +50,9 @@ export async function api<T = any>(action: string, body: Record<string, unknown>
 export async function fetchSite(): Promise<SiteData> {
   const r = await fetch(API + "/api/public");
   if (!r.ok) throw new Error("Site verisi alınamadı");
-  return (await r.json()) as SiteData;
+  const data = (await r.json()) as SiteData;
+  setCopy((data.settings as any)?.copy);
+  return data;
 }
 
 export function useMe() {
@@ -67,7 +71,7 @@ export function useMe() {
 
 export const panelPath = (role?: string) => (role === "admin" ? "/yonetim" : "/hesabim");
 
-export type IconName = "wa" | "ig" | "pin" | "arrow" | "arrowl" | "clock" | "phone" | "check" | "reformer" | "mat" | "bolt" | "user" | "calendar" | "x" | "menu" | "chev" | "star" | "users" | "bell" | "logout" | "plus" | "trash" | "upload" | "doc" | "mail" | "settings" | "image" | "layers" | "info" | "video" | "lock" | "heart" | "google";
+export type IconName = "wa" | "ig" | "pin" | "arrow" | "arrowl" | "clock" | "phone" | "check" | "reformer" | "mat" | "bolt" | "user" | "calendar" | "x" | "menu" | "chev" | "star" | "users" | "bell" | "logout" | "plus" | "trash" | "upload" | "doc" | "mail" | "settings" | "image" | "layers" | "info" | "video" | "lock" | "heart" | "google" | "search" | "eye" | "edit" | "mailq";
 export function Icon({ n, s = 20 }: { n: IconName; s?: number }) {
   const p = { width: s, height: s, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
   switch (n) {
@@ -87,6 +91,10 @@ export function Icon({ n, s = 20 }: { n: IconName; s?: number }) {
     case "users": return (<svg {...p}><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4M16 4.8a3.2 3.2 0 0 1 0 6.4M17.5 14.8c2 .6 3.2 2.4 3.5 5.2"/></svg>);
     case "calendar": return (<svg {...p}><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>);
     case "x": return (<svg {...p}><path d="m6 6 12 12M18 6 6 18"/></svg>);
+    case "search": return (<svg {...p}><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>);
+    case "eye": return (<svg {...p}><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>);
+    case "edit": return (<svg {...p}><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4"/></svg>);
+    case "mailq": return (<svg {...p}><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>);
     case "menu": return (<svg {...p}><path d="M4 7h16M4 12h16M4 17h16"/></svg>);
     case "chev": return (<svg {...p}><path d="m9 6 6 6-6 6"/></svg>);
     case "star": return (<svg width={s} height={s} viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>);
@@ -138,11 +146,11 @@ export function Marquee({ m }: { m: { text?: string; bg?: string; color?: string
   );
 }
 
-const NAV = [
-  { to: "/", label: "Ana Sayfa" },
-  { to: "/biz-kimiz", label: "Biz Kimiz" },
-  { to: "/online-dersler", label: "Online Dersler" },
-  { to: "/randevu", label: "Randevu" },
+const NAV = () => [
+  { to: "/", label: t("nav_home") },
+  { to: "/biz-kimiz", label: t("nav_about") },
+  { to: "/online-dersler", label: t("nav_online") },
+  { to: "/randevu", label: t("nav_booking") },
 ];
 
 export function Header({ solid = false, active = "/" }: { solid?: boolean; active?: string }) {
@@ -153,16 +161,16 @@ export function Header({ solid = false, active = "/" }: { solid?: boolean; activ
       <div className="wrap" style={{ position: "relative" }}>
         <Link to="/" aria-label="Ana sayfa"><Logo /></Link>
         <nav className="n6-nav">
-          {NAV.map((n) => (<Link key={n.to} to={n.to} className={active === n.to ? "on" : ""}>{n.label}</Link>))}
+          {NAV().map((n) => (<Link key={n.to} to={n.to} className={active === n.to ? "on" : ""}>{n.label}</Link>))}
         </nav>
         <div className="n6-hr">
-          <Link className="n6-login" to={me ? panelPath(me.role) : "/giris"}><Icon n="user" s={18} /><span className="t">{me ? (me.role === "admin" ? "Yönetim" : "Hesabım") : "Giriş"}</span></Link>
-          <Link className="n6-trial" to="/randevu">Randevu Al <i><Icon n="arrow" s={16} /></i></Link>
+          <Link className="n6-login" to={me ? panelPath(me.role) : "/giris"}><Icon n="user" s={18} /><span className="t">{me ? (me.role === "admin" ? "Yönetim" : t("btn_account")) : t("btn_login")}</span></Link>
+          <Link className="n6-trial" to="/randevu">{t("btn_book")} <i><Icon n="arrow" s={16} /></i></Link>
           <button className="n6-burger" aria-label="Menü" onClick={() => setOpen(!open)}><Icon n={open ? "x" : "menu"} /></button>
         </div>
         <div className={`n6-mnav${open ? " open" : ""}`}>
-          {NAV.map((n) => (<Link key={n.to} to={n.to} onClick={() => setOpen(false)}>{n.label}</Link>))}
-          <Link to={me ? panelPath(me.role) : "/giris"} onClick={() => setOpen(false)}>{me ? "Hesabım" : "Üye Girişi"}</Link>
+          {NAV().map((n) => (<Link key={n.to} to={n.to} onClick={() => setOpen(false)}>{n.label}</Link>))}
+          <Link to={me ? panelPath(me.role) : "/giris"} onClick={() => setOpen(false)}>{me ? t("btn_account") : t("foot_login")}</Link>
         </div>
       </div>
     </header>
@@ -178,7 +186,7 @@ export function Footer({ c }: { c: Record<string, string> }) {
             <Logo />
             <p style={{ maxWidth: 380, lineHeight: 1.6, marginTop: 16 }}>{c.address}<br />{c.hours}</p>
             <nav>
-              <Link to="/biz-kimiz">Biz Kimiz</Link><Link to="/online-dersler">Online Dersler</Link><Link to="/randevu">Randevu Al</Link><Link to="/giris">Üye Girişi</Link>
+              <Link to="/biz-kimiz">{t("nav_about")}</Link><Link to="/online-dersler">{t("nav_online")}</Link><Link to="/randevu">{t("btn_book")}</Link><Link to="/giris">{t("foot_login")}</Link>
             </nav>
           </div>
           <div className="big disp">Studio No:<span className="six">6</span></div>
@@ -195,7 +203,7 @@ export function Footer({ c }: { c: Record<string, string> }) {
 export function Dock({ c }: { c: Record<string, string> }) {
   return (
     <div className="n6-dock n6-noprint">
-      <a className="w" href={waLink(c.whatsapp, "Merhaba Studio No:6 Pilates, bilgi almak istiyorum.")} target="_blank" rel="noopener" aria-label="WhatsApp"><Icon n="wa" s={26} /></a>
+      <a className="w" href={waLink(c.whatsapp, t("wa_default"))} target="_blank" rel="noopener" aria-label="WhatsApp"><Icon n="wa" s={26} /></a>
       <a className="i" href={c.instagram} target="_blank" rel="noopener" aria-label="Instagram"><Icon n="ig" s={24} /></a>
       <a className="m" href={c.maps} target="_blank" rel="noopener" aria-label="Konum"><Icon n="pin" s={24} /></a>
     </div>

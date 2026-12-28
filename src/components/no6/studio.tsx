@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Icon, Lightbox, media, waLink, type IconName, type SiteData } from "./ui";
+import { Icon, Lightbox, media, t, waLink, type IconName, type SiteData } from "./ui";
 
 export const DAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
 export const DAY_SHORT = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
@@ -54,18 +54,18 @@ export function OnlineQuick({ site }: { site: SiteData }) {
   const [when, setWhen] = useState("Akşam");
   const send = (e: React.FormEvent) => {
     e.preventDefault();
-    const msg = `Merhaba Studio No:6 Pilates, online ders hakkında bilgi almak istiyorum.\n\nAd Soyad: ${name.trim()}\nDers: ${lesson}\nDers tipi: ${type}\nUygun zaman: ${when}`;
+    const msg = `${t("oq_msg")}\n\nAd Soyad: ${name.trim()}\nDers: ${lesson}\nDers tipi: ${type}\nUygun zaman: ${when}`;
     window.open(waLink(c.whatsapp, msg), "_blank", "noopener");
   };
   return (
     <form className="n6-oq" id="online-form" onSubmit={send}>
       <div className="n6-oq-h">
-        <span className="live"><b />Canlı · İnteraktif</span>
+        {t("oq_live") && <span className="live"><b />{t("oq_live")}</span>}
         <h2 className="disp">{s.hero?.online_title || "Online ders"}</h2>
         <p>{s.hero?.online_text}</p>
       </div>
-      <label>Adınız Soyadınız<input className="n6-in" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ad Soyad" autoComplete="name" /></label>
-      <label>Hangi ders?
+      <label>{t("oq_name")}<input className="n6-in" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ad Soyad" autoComplete="name" /></label>
+      <label>{t("oq_lesson")}
         <select className="n6-in" value={lesson} onChange={(e) => setLesson(e.target.value)}>{names.map((n) => (<option key={n}>{n}</option>))}</select>
       </label>
       <div className="n6-oq-seg" role="radiogroup" aria-label="Ders tipi">
@@ -74,11 +74,12 @@ export function OnlineQuick({ site }: { site: SiteData }) {
       <div className="n6-oq-seg four" role="radiogroup" aria-label="Uygun zaman">
         {["Sabah", "Öğle", "Akşam", "Hafta sonu"].map((t) => (<button type="button" role="radio" aria-checked={when === t} key={t} onClick={() => setWhen(t)}>{t}</button>))}
       </div>
-      <button className="n6-oq-go"><Icon n="wa" s={20} />WhatsApp'tan gönder</button>
+      <button className="n6-oq-go"><Icon n="wa" s={20} />{t("oq_btn")}</button>
       <div className="n6-oq-alt">
-        <Link to="/online-dersler"><Icon n="mail" s={15} />E-posta ile bilgi al</Link>
-        <Link to="/randevu" search={{ ders: lesson }}><Icon n="calendar" s={15} />Üye girişiyle randevu</Link>
+        <Link to="/online-dersler"><Icon n="mail" s={15} />{t("oq_mail")}</Link>
+        <Link to="/randevu" search={{ ders: lesson }}><Icon n="calendar" s={15} />{t("oq_member")}</Link>
       </div>
+      {t("oq_note") && <p className="n6-oq-note">{t("oq_note")}</p>}
     </form>
   );
 }
@@ -165,8 +166,8 @@ export function StudioFlow({ site }: { site: SiteData }) {
   return (
     <section className="n6-flow" id="galeri" aria-label="Stüdyomuzdan kareler">
       <div className="wrap n6-flow-h">
-        <div><span className="mono k">Stüdyomuzdan kareler</span><h2 className="disp">Aydınlık, sakin ve tam donanımlı.</h2></div>
-        <p>İmleci şeridin sağına ya da soluna götür, kareler o yöne aksın. Büyütmek için dokun.</p>
+        <div><span className="mono k">{t("gal_k")}</span><h2 className="disp">{t("gal_title")}</h2></div>
+        {t("gal_note") && <p>{t("gal_note")}</p>}
       </div>
       <div className="n6-flow-w" ref={wrap}>
         <div className="n6-flow-t" ref={track}>
@@ -195,7 +196,7 @@ function toList(v: unknown): string[] {
   if (typeof v === "string") { try { const j = JSON.parse(v); return Array.isArray(j) ? j.filter((x) => typeof x === "string") : []; } catch { return []; } }
   return [];
 }
-export function ReviewsFlow({ site }: { site: SiteData }) {
+export function ReviewsFlow({ site, embed = false }: { site: SiteData; embed?: boolean }) {
   const c = (site.settings as any).contact as Record<string, string>;
   const g = site.google as null | { rating: number | null; count: number | null; url: string | null; reviews: any[] };
   type Rv = { author: string; rating: number; text: string; date: string; photo: string | null; images: string[] };
@@ -210,13 +211,11 @@ export function ReviewsFlow({ site }: { site: SiteData }) {
   const [lb, setLb] = useState<null | { items: { image: string }[]; i: number }>(null);
   const go = (d: 1 | -1) => rail.current?.scrollBy({ left: d * Math.min(rail.current.clientWidth * 0.8, 760), behavior: "smooth" });
   if (!list.length && !url) return null;
-  return (
-    <section className="n6-sec n6-cream n6-rvs" id="yorumlar">
-      <div className="wrap">
+  const body = (<>
         <div className="n6-sh">
           <div>
-            <span className="mono k">Google yorumları</span>
-            <h2 className="disp">Üyelerimiz ne diyor?</h2>
+            <span className="mono k">{t("rv_k")}</span>
+            <h2 className="disp">{t("rv_title")}</h2>
             {rating ? <p><span className="n6-gbadge"><Icon n="google" /> {rating} <span style={{ color: "#e0a43c" }}>★★★★★</span>{count ? <span style={{ color: "var(--muted)", fontWeight: 400 }}>{count} yorum</span> : null}</span></p> : null}
           </div>
           {list.length > 1 && (
@@ -244,10 +243,15 @@ export function ReviewsFlow({ site }: { site: SiteData }) {
           ))}
         </div>
         <div className="n6-rvmore">
-          <a href={url} target="_blank" rel="noopener"><Icon n="google" s={20} />Google'da daha fazla yorum gör{count ? ` (${count})` : ""}<Icon n="arrow" s={18} /></a>
+          <a href={url} target="_blank" rel="noopener"><Icon n="google" s={20} />{t("rv_more")}{count ? ` (${count})` : ""}<Icon n="arrow" s={18} /></a>
         </div>
-      </div>
-      {lb && <Lightbox natural items={lb.items} index={lb.i} onClose={() => setLb(null)} />}
+      </>);
+  const lightbox = lb && <Lightbox natural items={lb.items} index={lb.i} onClose={() => setLb(null)} />;
+  if (embed) return <div className="n6-rvs n6-duo-rv" id="yorumlar">{body}{lightbox}</div>;
+  return (
+    <section className="n6-sec n6-cream n6-rvs" id="yorumlar">
+      <div className="wrap">{body}</div>
+      {lightbox}
     </section>
   );
 }
@@ -257,28 +261,33 @@ export function ReviewsFlow({ site }: { site: SiteData }) {
 /* ------------------------------------------------------------------ */
 export function Packages({ site, title = true }: { site: SiteData; title?: boolean }) {
   const cats = site.lessonCategories as any[];
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<any>(null);
   const featured = cats.find((x) => isOnline(x.name));
   const rest = cats.filter((x) => x !== featured);
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [open]);
   const card = (x: any, big = false) => (
     <article
       key={x.id}
-      className={`n6-pk${big ? " big" : ""}${open === x.id ? " open" : ""}`}
+      className={`n6-pk${big ? " big" : ""}`}
       tabIndex={0}
-      onClick={() => setOpen(open === x.id ? null : x.id)}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(open === x.id ? null : x.id); } }}
-      aria-expanded={open === x.id}
+      role="button"
+      aria-label={`${x.name} — ${t("pk_hover")}`}
+      onClick={() => setOpen(x)}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(x); } }}
     >
       {x.image ? <img src={media(x.image)} alt="" loading="lazy" decoding="async" /> : null}
       <div className="sh" />
+      {t("pk_hover") && <span className="n6-pk-look"><Icon n="search" s={16} />{t("pk_hover")}</span>}
       <div className="cap">
         <span className="ic"><Icon n={lessonIcon(x.name)} s={big ? 22 : 18} /></span>
-        {big && <span className="badge">Öne çıkan</span>}
+        {big && t("pk_featured") && <span className="badge">{t("pk_featured")}</span>}
         <h3 className="disp">{x.name}</h3>
-        <div className="desc"><p>{x.description}</p>
-          {big && <a className="go" href="#online-form" onClick={(e) => { e.stopPropagation(); }}>Hızlı başvuru <Icon n="arrow" s={16} /></a>}
-        </div>
-        <span className="hint mono">Detay için üzerine gel</span>
+        {big && <div className="desc"><p>{x.description}</p></div>}
       </div>
     </article>
   );
@@ -286,14 +295,33 @@ export function Packages({ site, title = true }: { site: SiteData; title?: boole
     <div>
       {title && (
         <div className="n6-sh">
-          <div><span className="mono k">Ders paketlerimiz</span><h2 className="disp">Sana uygun dersi seç.</h2><p>Bir paketin üzerine gel ya da dokun, ders hakkında kısa açıklama açılsın.</p></div>
-          <Link className="n6-btn ghost" to="/randevu"><Icon n="calendar" s={16} />Randevu al</Link>
+          <div><span className="mono k">{t("pk_k")}</span><h2 className="disp">{t("pk_title")}</h2>{t("pk_note") && <p className="n6-note-line">{t("pk_note")}</p>}</div>
+          {t("pk_btn_top") && <Link className="n6-btn ghost" to="/randevu"><Icon n="calendar" s={16} />{t("pk_btn_top")}</Link>}
         </div>
       )}
       <div className="n6-pks">
         {featured && card(featured, true)}
         {rest.map((x) => card(x))}
       </div>
+      {open && (
+        <div className="n6-modal n6-pkm" role="dialog" aria-modal="true" aria-label={open.name} onClick={() => setOpen(null)}>
+          <div onClick={(e) => e.stopPropagation()}>
+            <button className="x" aria-label="Kapat" onClick={() => setOpen(null)}><Icon n="x" s={18} /></button>
+            {open.image && <img src={media(open.image)} alt={open.name} />}
+            <div className="b">
+              <span className="ic"><Icon n={lessonIcon(open.name)} s={20} /></span>
+              <h3 className="disp">{open.name}</h3>
+              {(open.dur || open.cap) && <p className="meta">{open.dur ? `${open.dur} dakika` : ""}{open.dur && open.cap ? " · " : ""}{open.cap ? (open.cap > 1 ? `En fazla ${open.cap} kişi` : "Birebir") : ""}</p>}
+              <p className="d">{open.description}</p>
+              {t("pk_detail_note") && <div className="n6-note">{t("pk_detail_note")}</div>}
+              <div className="n6-row" style={{ marginTop: 18 }}>
+                <Link className="n6-submit" style={{ padding: "0 24px", flex: "1 1 auto" }} to="/randevu" search={{ ders: open.name }}><Icon n="calendar" />{t("pk_book")}</Link>
+                {isOnline(open.name) && <a className="n6-btn ghost" href="#online-form" onClick={() => setOpen(null)}><Icon n="wa" s={16} />{t("oq_btn")}</a>}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -357,7 +385,7 @@ export function WeekSchedule({ rows, book = true, dark = true }: { rows: Slot[];
               <span className="t">{r.time}</span>
               <span className="ic"><Icon n={lessonIcon(r.lesson)} s={18} /></span>
               <span className="l"><b>{r.lesson}</b><small>{r.instructor ? r.instructor : day}</small></span>
-              {book && <Link className="b" to="/randevu" search={{ gun: r.day, saat: r.time, ders: r.lesson }}>Randevu al<Icon n="arrow" s={15} /></Link>}
+              {book && <Link className="b" to="/randevu" search={{ gun: r.day, saat: r.time, ders: r.lesson }}>{t("pr_slot_btn")}<Icon n="arrow" s={15} /></Link>}
             </div>
           )) : <div className="n6-wk-empty">{f ? `${day} günü ${f} dersi yok.` : `${day} günü planlı ders yok.`}</div>}
         </div>
