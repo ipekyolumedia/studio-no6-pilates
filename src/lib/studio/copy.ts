@@ -139,8 +139,8 @@ export const COPY_GROUPS: CopyGroup[] = [
   {
     id: "cookie", title: "Çerez bildirimi ve onay kutuları", fields: [
       { k: "ck_title", label: "Çerez bildirimi başlığı", def: "Çerezler ve gizliliğin" },
-      { k: "ck_text", label: "Çerez bildirimi metni", def: "Sitemiz yalnızca çalışması için gerekli çerezleri kullanır. Ana sayfadaki Google Haritalar haritası isteğe bağlıdır; izin verirsen Google çerez kurabilir ve bağlantı bilgilerin yurt dışına (ABD) aktarılabilir. Analitik veya reklam çerezi kullanmıyoruz.", long: true },
-      { k: "ck_abroad", label: "Yurt dışı aktarım bilgisi (bildirimde)", def: "Site GitHub (ABD), randevu sistemi Cloudflare (ABD), e-postalar Google (ABD) altyapısında çalışır; bu nedenle bazı bilgilerin yurt dışına aktarılır. Ayrıntılar Çerez Politikası'nda.", long: true },
+      { k: "ck_text", label: "Çerez bildirimi metni", def: "Yalnızca gerekli çerezleri kullanıyoruz. Harita için izin verirsen Google çerez kurabilir ve verilerin yurt dışına (ABD) aktarılabilir.", long: true },
+      { k: "ck_abroad", label: "Yurt dışı aktarım bilgisi (tercihler penceresinde)", def: "Site GitHub (ABD), randevu sistemi Cloudflare (ABD), e-postalar Google (ABD) altyapısında çalışır; bu nedenle bazı bilgilerin yurt dışına aktarılır. Ayrıntılar Çerez Politikası'nda.", long: true },
       { k: "ck_accept", label: "Kabul et butonu", def: "Tümünü kabul et" },
       { k: "ck_reject", label: "Reddet butonu", def: "Reddet" },
       { k: "ck_edit", label: "Düzenle butonu", def: "Tercihleri düzenle" },
@@ -152,6 +152,7 @@ export const COPY_GROUPS: CopyGroup[] = [
       { k: "ck_ext_d", label: "Harici içerik açıklaması", def: "Ana sayfadaki konum haritasını yükler. Google LLC çerez kurabilir; IP adresin ve tarayıcı bilgilerin Google'ın ABD dahil yurt dışındaki sunucularına iletilebilir.", long: true },
       { k: "ck_ana_t", label: "Analitik / pazarlama başlığı", def: "Analitik ve pazarlama" },
       { k: "ck_ana_d", label: "Analitik / pazarlama açıklaması", def: "Kullanılmıyor. Sitemizde ziyaretçi takibi veya reklam çerezi yok.", long: true },
+      { k: "foot_staff", label: "Alt bilgi: yönetici / eğitmen girişi bağlantısı", def: "Yönetici / Eğitmen girişi" },
       { k: "ck_foot", label: "Alt bilgideki çerez ayarları bağlantısı", def: "Çerez ayarları" },
       { k: "map_off", label: "Harita kapalıyken görünen yazı", def: "Harita, harici içeriğe izin verdiğinde yüklenir. Haritayı açarsan Google'a bağlantı bilgilerin iletilir.", long: true },
       { k: "map_btn", label: "Haritayı göster butonu", def: "Haritayı göster" },
