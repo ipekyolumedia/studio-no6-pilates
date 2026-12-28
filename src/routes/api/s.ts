@@ -23,6 +23,7 @@ const TABLES: Record<string, string[]> = {
   gallery: ["image", "caption", "sort"],
   reviews: ["author", "rating", "text", "date", "photo", "sort"],
   schedule: ["day", "time", "lesson", "instructor", "sort"],
+  policies: ["slug", "title", "body", "footer", "sort"],
 };
 const SETTING_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "google", "notify_email", "texts", "copy", "booking"];
 const ROLE_TR: Record<string, string> = { member: "Üye", instructor: "Eğitmen", admin: "Yönetici" };
@@ -221,13 +222,20 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       const vals = cols.map((c) => {
         const v = row[c];
         if (c === "certificates") return JSON.stringify(Array.isArray(v) ? v.slice(0, 30).map((x: any) => ({ title: String(x?.title ?? "").slice(0, 200), image: String(x?.image ?? "").slice(0, 500) })) : safeJson(String(v ?? "[]"), []));
+        if (c === "slug") return slugify(String(v ?? "") || String(row.title ?? "")) || `sayfa-${Date.now()}`;
+        if (c === "footer") return v === "0" || v === 0 || v === false ? 0 : 1;
+        if (c === "body" && table === "policies") return String(v ?? "").slice(0, 60000);
         if (c === "dur") return Math.min(240, Math.max(10, int(v, 50)));
         if (c === "cap") return Math.min(50, Math.max(1, int(v, 4)));
         if (c === "sort" || c === "rating" || c === "category_id") return v === "" || v == null ? (c === "category_id" ? null : 0) : int(v);
         return String(v ?? "").slice(0, 8000);
       });
+      if (table === "policies") {
+        const dup = await d.prepare("SELECT id FROM policies WHERE slug = ? AND id != ?").bind(vals[0], int(row.id)).first();
+        if (dup) return fail("Bu bağlantı adı başka bir sayfada kullanılıyor");
+      }
       if (row.id) {
-        await d.prepare(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(", ")} WHERE id = ?`).bind(...vals, int(row.id)).run();
+        await d.prepare(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(", ")}${table === "policies" ? ", updated_at = datetime('now')" : ""} WHERE id = ?`).bind(...vals, int(row.id)).run();
         return ok({ id: int(row.id) });
       }
       const r = await d.prepare(`INSERT INTO ${table} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`).bind(...vals).run();
@@ -336,6 +344,11 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       return fail("Bilinmeyen işlem", 404);
     }
   }
+}
+
+function slugify(s: string) {
+  const map: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", Ç: "c", Ğ: "g", İ: "i", Ö: "o", Ş: "s", Ü: "u" };
+  return s.replace(/[çğıöşüÇĞİÖŞÜ]/g, (c) => map[c]).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 }
 
 function trDate(iso: string) {

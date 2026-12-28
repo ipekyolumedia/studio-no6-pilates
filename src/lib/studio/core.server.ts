@@ -87,7 +87,7 @@ export async function publicData() {
   const s = await getSettings(d);
   const settings: Record<string, any> = {};
   for (const k of PUBLIC_KEYS) settings[k] = s[k];
-  const [staffCategories, staff, lessonCategories, lessons, onlineCards, gallery, reviews, schedule, google] = await Promise.all([
+  const [staffCategories, staff, lessonCategories, lessons, onlineCards, gallery, reviews, schedule, google, policies] = await Promise.all([
     all(d, "SELECT * FROM staff_categories ORDER BY sort, id"),
     all(d, "SELECT * FROM staff ORDER BY sort, id"),
     all(d, "SELECT * FROM lesson_categories ORDER BY sort, id"),
@@ -97,12 +97,13 @@ export async function publicData() {
     all(d, "SELECT * FROM reviews ORDER BY sort, id"),
     all(d, "SELECT * FROM schedule ORDER BY sort, id"),
     googleReviews(d, s),
+    all(d, "SELECT id, slug, title, body, footer, sort, updated_at FROM policies ORDER BY sort, id").catch(() => []),
   ]);
   return {
     settings,
     staffCategories,
     staff: staff.map((x: any) => ({ ...x, certificates: safeJson(x.certificates, []) })),
-    lessonCategories, lessons, onlineCards, gallery, schedule, google,
+    lessonCategories, lessons, onlineCards, gallery, schedule, google, policies,
     reviews: reviews.map((x: any) => ({ ...x, images: safeJson<string[]>(x.images, []) })),
   };
 }

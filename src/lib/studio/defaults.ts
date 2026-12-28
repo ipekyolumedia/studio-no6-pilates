@@ -59,7 +59,11 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
 
 export const PUBLIC_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "texts", "copy"];
 
+const esc = (v: string) => v.replace(/'/g, "''");
 export const SEED_SQL: string[] = [
+  // Yeni kurulumda aydınlatma ve açık rıza metinleri politika sayfası olarak da eklenir (migration 0005 mevcut kurulumlara ekler).
+  `INSERT OR IGNORE INTO policies (slug, title, body, footer, sort) VALUES ('aydinlatma-metni', 'Aydınlatma Metni', '${esc((DEFAULT_SETTINGS.texts as any).aydinlatma)}', 1, 1)`,
+  `INSERT OR IGNORE INTO policies (slug, title, body, footer, sort) VALUES ('acik-riza-metni', 'KVKK Açık Rıza Metni', '${esc((DEFAULT_SETTINGS.texts as any).kvkk)}', 1, 2)`,
   `INSERT INTO staff_categories (name, sort) VALUES ('Eğitmenlerimiz', 1), ('Diyetisyenlerimiz', 2)`,
   // Ders paketleri, stüdyo görselleri ve yorumlar migrations/0003_v3_icerik.sql ile gelir.
   `INSERT INTO online_cards (title, text, image, sort) VALUES

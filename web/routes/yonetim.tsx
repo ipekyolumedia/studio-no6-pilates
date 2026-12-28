@@ -19,7 +19,7 @@ const fmt = (d: string) => d.split("-").reverse().join(".");
 const TAB_GROUPS: [string, [string, string, IconName][]][] = [
   ["Randevu sistemi", [["rz_ozet", "Özet", "settings"], ["rz_takvim", "Takvim", "calendar"], ["rz_uyeler", "Üyeler", "users"], ["rz_kural", "Paketler ve kurallar", "layers"]]],
   ["Site içeriği", [["genel", "Genel, açılış ve kayan yazı", "image"], ["sitemetin", "Site metinleri", "edit"], ["hakkimizda", "Hakkımızda", "info"], ["kadro", "Kadromuz", "users"], ["dersler", "Derslerimiz", "layers"], ["online", "Online dersler", "video"], ["program", "Ders programı", "clock"], ["galeri", "Stüdyo görselleri", "image"], ["yorumlar", "Yorumlar", "star"]]],
-  ["Hesaplar ve iletişim", [["kullanicilar", "Hesaplar ve eğitmenler", "user"], ["bildirim", "Bildirim gönder", "bell"], ["talepler", "Online ders talepleri", "mail"], ["metinler", "KVKK ve sözleşme", "doc"], ["eposta", "E-posta", "mail"]]],
+  ["Hesaplar ve iletişim", [["kullanicilar", "Hesaplar ve eğitmenler", "user"], ["bildirim", "Bildirim gönder", "bell"], ["talepler", "Online ders talepleri", "mail"], ["politika", "Politika sayfaları", "doc"], ["metinler", "Eğitmen sözleşmesi", "doc"], ["eposta", "E-posta", "mail"]]],
 ];
 
 function Admin() {
@@ -142,10 +142,17 @@ function Admin() {
               {!d.requests.length && <p style={{ color: "var(--muted)" }}>Henüz talep yok.</p>}</div>
           </>)}
 
+          {tab === "politika" && (<>
+            <h2 className="disp">Politika sayfaları</h2>
+            <p className="hint">Çerez Politikası, Aydınlatma Metni, KVKK Açık Rıza Metni, Online Ders Sözleşmesi gibi sayfalar. Her sayfa sitede kendi adresinde yayınlanır (ipekyolumedia.github.io/studio-no6-pilates/politika/bağlantı-adı) ve istenirse alt bilgide listelenir. Üye olurken ve formlarda gösterilen metinler "aydinlatma-metni" ve "acik-riza-metni" bağlantı adlı sayfalardır; bu iki sayfanın bağlantı adını değiştirmeyin. Metinleri yayına almadan önce bir hukukçuya kontrol ettirmenizi öneririz.</p>
+            <TableEditor {...P} title="Sayfalar" table="policies" rows={d.policies ?? []} label={(r) => `${r.title} · /politika/${r.slug}${String(r.footer) === "0" ? " · alt bilgide gizli" : ""}`} defaults={{ footer: 1, sort: (d.policies?.length ?? 0) + 1 }}
+              fields={[{ f: "title", label: "Başlık" }, { f: "slug", label: "Bağlantı adı (boş bırakılırsa başlıktan oluşturulur)", hint: "Örnek: online-ders-sozlesmesi" }, { f: "body", label: "Metin", type: "textarea" }, { f: "footer", label: "Alt bilgide göster", type: "select", options: [{ v: 1, l: "Evet" }, { v: 0, l: "Hayır" }] }, { f: "sort", label: "Sıra", type: "number" }]} />
+          </>)}
+
           {tab === "metinler" && (<>
-            <h2 className="disp">KVKK ve sözleşme metinleri</h2>
-            <p className="hint">Formlardaki Aydınlatma Metni ve KVKK Açık Rıza Metni ile eğitmenlerin kutucukla onayladığı sözleşme. Sözleşmeyi değiştirmek önceden onaylanmış sözleşmeleri değiştirmez; her eğitmenin onayladığı metin ayrıca saklanır. Metinleri yayına almadan önce bir hukukçuya kontrol ettirmenizi öneririz.</p>
-            <SettingCard {...P} title="Metinler" k="texts" data={d.settings.texts} fields={[{ f: "aydinlatma", label: "Aydınlatma metni", type: "textarea" }, { f: "kvkk", label: "KVKK açık rıza metni", type: "textarea" }, { f: "contract", label: "Eğitmen sözleşmesi", type: "textarea" }]} />
+            <h2 className="disp">Eğitmen sözleşmesi</h2>
+            <p className="hint">Eğitmenlerin kutucukla onayladığı sözleşme. Değiştirmek önceden onaylanmış sözleşmeleri değiştirmez; her eğitmenin onayladığı metin ayrıca saklanır. Aydınlatma Metni ve KVKK Açık Rıza Metni artık "Politika sayfaları" sekmesinde düzenlenir.</p>
+            <SettingCard {...P} title="Sözleşme" k="texts" data={d.settings.texts} fields={[{ f: "contract", label: "Eğitmen hizmet ve gizlilik sözleşmesi", type: "textarea" }]} />
           </>)}
 
           {tab === "eposta" && (<>

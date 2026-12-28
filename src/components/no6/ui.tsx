@@ -47,11 +47,17 @@ export async function api<T = any>(action: string, body: Record<string, unknown>
   }
 }
 
+export type Policy = { id: number; slug: string; title: string; body: string; footer: number; sort: number; updated_at?: string };
+let POLICIES: Policy[] = [];
+export const getPolicies = () => POLICIES;
+
 export async function fetchSite(): Promise<SiteData> {
   const r = await fetch(API + "/api/public");
   if (!r.ok) throw new Error("Site verisi alınamadı");
   const data = (await r.json()) as SiteData;
   setCopy((data.settings as any)?.copy);
+  POLICIES = ((data as any).policies ?? []) as Policy[];
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("n6-copy"));
   return data;
 }
 
@@ -185,6 +191,10 @@ export function Footer({ c }: { c: Record<string, string> }) {
           <div>
             <Logo />
             <p style={{ maxWidth: 380, lineHeight: 1.6, marginTop: 16 }}>{c.address}<br />{c.hours}</p>
+            <nav className="pol">
+              {POLICIES.filter((p) => p.footer).map((p) => <Link key={p.id} to="/politika/$slug" params={{ slug: p.slug }}>{p.title}</Link>)}
+              <button type="button" onClick={() => window.dispatchEvent(new Event("n6-cookie-open"))}>{t("ck_foot")}</button>
+            </nav>
             <nav>
               <Link to="/biz-kimiz">{t("nav_about")}</Link><Link to="/online-dersler">{t("nav_online")}</Link><Link to="/randevu">{t("btn_book")}</Link><Link to="/giris">{t("foot_login")}</Link>
             </nav>
@@ -265,13 +275,22 @@ export function Lightbox({ items, index, onClose, free = false, natural = false 
   );
 }
 
+/**
+ * Onay kutuları: 1) Aydınlatma Metni ve KVKK Açık Rıza Metni'ni okudum, 2) bu metinleri onaylıyorum.
+ * "ayd" = okudum, "kvkk" = onaylıyorum. Metinler yönetim panelindeki politika sayfalarından gelir.
+ */
 export function Consents({ texts, kvkk, setKvkk, ayd, setAyd }: { texts: Record<string, string>; kvkk: boolean; setKvkk: (v: boolean) => void; ayd: boolean; setAyd: (v: boolean) => void }) {
-  const [show, setShow] = useState<null | "kvkk" | "aydinlatma">(null);
+  const [show, setShow] = useState<null | "acik-riza-metni" | "aydinlatma-metni">(null);
+  const pol = (slug: string) => POLICIES.find((p) => p.slug === slug);
+  const title = (slug: "acik-riza-metni" | "aydinlatma-metni") => pol(slug)?.title ?? (slug === "acik-riza-metni" ? "KVKK Açık Rıza Metni" : "Aydınlatma Metni");
+  const body = (slug: "acik-riza-metni" | "aydinlatma-metni") => pol(slug)?.body ?? texts?.[slug === "acik-riza-metni" ? "kvkk" : "aydinlatma"] ?? "";
+  const link = (slug: "acik-riza-metni" | "aydinlatma-metni") => <button type="button" className="n6-link" onClick={() => setShow(slug)}>{title(slug)}</button>;
+  const parts = t("cs_read").split(/(\{aydinlatma\}|\{acikriza\})/);
   return (
     <>
-      <label className="n6-chk"><input type="checkbox" checked={ayd} onChange={(e) => setAyd(e.target.checked)} /><span><button type="button" className="n6-link" onClick={() => setShow("aydinlatma")}>Aydınlatma Metni</button>'ni okudum ve bilgilendirildim.</span></label>
-      <label className="n6-chk"><input type="checkbox" checked={kvkk} onChange={(e) => setKvkk(e.target.checked)} /><span><button type="button" className="n6-link" onClick={() => setShow("kvkk")}>KVKK Açık Rıza Metni</button>'ni okudum, kabul ediyorum.</span></label>
-      {show && (<Modal title={show === "kvkk" ? "KVKK Açık Rıza Metni" : "Aydınlatma Metni"} onClose={() => setShow(null)}>{texts?.[show] ?? ""}</Modal>)}
+      <label className="n6-chk"><input type="checkbox" checked={ayd} onChange={(e) => { setAyd(e.target.checked); if (!e.target.checked) setKvkk(false); }} /><span>{parts.map((x, i) => x === "{aydinlatma}" ? <span key={i}>{link("aydinlatma-metni")}</span> : x === "{acikriza}" ? <span key={i}>{link("acik-riza-metni")}</span> : <span key={i}>{x}</span>)}</span></label>
+      <label className={`n6-chk${ayd ? "" : " dim"}`}><input type="checkbox" checked={kvkk} disabled={!ayd} onChange={(e) => setKvkk(e.target.checked)} /><span>{t("cs_ok")}{!ayd && <small className="n6-chk-hint"> Önce metinleri okuduğunuzu işaretleyin.</small>}</span></label>
+      {show && (<Modal title={title(show)} onClose={() => setShow(null)}>{body(show)}</Modal>)}
     </>
   );
 }

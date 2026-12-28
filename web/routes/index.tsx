@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { media, fetchSite, Chrome, Icon, t, waLink, type SiteData } from "@/components/no6/ui";
+import { MapEmbed } from "@/components/no6/cookies";
 import { OnlineQuick, Packages, ReviewsFlow, StudioFlow, WeekSchedule } from "@/components/no6/studio";
 
 export const Route = createFileRoute("/")({
@@ -84,7 +85,7 @@ function Home() {
               <div className="n6-li"><i><Icon n="clock" /></i><div><small>{t("ct_hours")}</small><b>{c.hours}</b></div></div>
             </div>
             <div className="n6-map">
-              <iframe title="Studio No:6 Pilates konum" src="https://maps.google.com/maps?q=39.832099,32.698612&z=16&output=embed" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+              <MapEmbed title="Studio No:6 Pilates konum" src="https://maps.google.com/maps?q=39.832099,32.698612&z=16&output=embed" href={c.maps} />
               <a href={c.maps} target="_blank" rel="noopener"><Icon n="pin" s={18} />{t("ct_dir")}</a>
             </div>
           </div>
