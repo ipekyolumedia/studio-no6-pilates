@@ -63,7 +63,7 @@ export function CookieBanner() {
           {edit && getConsent() && <button className="ck-x" aria-label="Kapat" onClick={() => { setOpen(false); setEdit(false); }}><Icon n="x" s={16} /></button>}
         </div>
         <p className="ck-text">{t("ck_text")}</p>
-        {t("ck_abroad") && <p className="ck-abroad"><Icon n="pin" s={14} />{t("ck_abroad")}</p>}
+        {edit && t("ck_abroad") && <p className="ck-abroad"><Icon n="pin" s={14} />{t("ck_abroad")}</p>}
         <p className="ck-links"><Link to="/politika/$slug" params={{ slug: "cerez-politikasi" }} onClick={() => setOpen(false)}>{t("ck_policy")}</Link><span>·</span><Link to="/politika/$slug" params={{ slug: "aydinlatma-metni" }} onClick={() => setOpen(false)}>Aydınlatma Metni</Link></p>
         {edit && (
           <div className="ck-cats">

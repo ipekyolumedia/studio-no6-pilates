@@ -5,7 +5,7 @@ import { path, media, fetchSite, api, Consents, Icon, Logo, Marquee, Modal, Msg,
 export const Route = createFileRoute("/giris")({
   loader: () => fetchSite(),
   head: () => siteHead("Üye Girişi", "/giris"),
-  validateSearch: (s: Record<string, unknown>): { r?: string } => (typeof s.r === "string" ? { r: s.r } : {}),
+  validateSearch: (s: Record<string, unknown>): { r?: string; personel?: boolean } => ({ ...(typeof s.r === "string" ? { r: s.r } : {}), ...(s.personel ? { personel: true } : {}) }),
   component: Login,
 });
 
@@ -14,10 +14,10 @@ type M = { t: "ok" | "err"; s: string } | null;
 function Login() {
   const site = Route.useLoaderData() as SiteData;
   const s = site.settings as Record<string, any>;
-  const { r } = Route.useSearch();
+  const { r, personel } = Route.useSearch();
   const { me, hasAdmin } = useMe();
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [staffMode, setStaffMode] = useState<null | "login" | "apply" | "setup">(null);
+  const [staffMode, setStaffMode] = useState<"login" | "apply" | "setup">("login");
   const [f, setF] = useState({ name: "", email: "", phone: "", password: "" });
   const [kvkk, setKvkk] = useState(false);
   const [riza, setRiza] = useState(false);
@@ -72,6 +72,7 @@ function Login() {
           {me ? (
             <div className="n6-msg ok">{me.name} olarak giriş yaptınız. <Link to={panelPath(me.role)} className="n6-link">Hesabınıza gidin</Link></div>
           ) : null}
+          {!personel ? (<>
           <div className="n6-seg2" role="tablist">
             <button role="tab" aria-selected={mode === "login"} onClick={() => { setMode("login"); setMsg(null); }}>{t("gi_tab_login")}</button>
             <button role="tab" aria-selected={mode === "register"} onClick={() => { setMode("register"); setMsg(null); }}>{t("gi_tab_reg")}</button>
@@ -86,9 +87,10 @@ function Login() {
             <button className="n6-submit" disabled={busy}><Icon n={mode === "login" ? "lock" : "user"} />{mode === "login" ? "Giriş Yap" : "Üye Ol"}</button>
           </form>
 
-          <div className="n6-staffbox">
-            <button onClick={() => { setStaffMode(staffMode ? null : "login"); setSmsg(null); }}>{t("gi_staff")} <Icon n="chev" s={16} /></button>
-            {staffMode && (
+          </>) : (
+          <div className="n6-staffbox open">
+            <h3 className="n6-staffh">{t("gi_staff")}</h3>
+            {(
               <form className="n6-form" style={{ marginTop: 16 }} onSubmit={submitStaff}>
                 <div className="n6-row">
                   <button type="button" className={`n6-btn ${staffMode === "login" ? "" : "ghost"}`} onClick={() => setStaffMode("login")}>Giriş</button>
@@ -107,7 +109,9 @@ function Login() {
                 <button className="n6-submit" disabled={busy}>{staffMode === "login" ? "Yönetici / Eğitmen Girişi" : staffMode === "apply" ? "Eğitmen Başvurusu Gönder" : "Yönetici Hesabı Oluştur"}</button>
               </form>
             )}
+            <Link to="/giris" className="n6-link" style={{ display: "inline-block", marginTop: 14, fontSize: 13 }}>Üye girişine dön</Link>
           </div>
+          )}
         </div>
       </div>
       {showContract && <Modal title="Eğitmen Hizmet ve Gizlilik Sözleşmesi" onClose={() => setShowContract(false)}>{s.texts?.contract}</Modal>}

@@ -194,6 +194,7 @@ export function Footer({ c }: { c: Record<string, string> }) {
             <nav className="pol">
               {POLICIES.filter((p) => p.footer).map((p) => <Link key={p.id} to="/politika/$slug" params={{ slug: p.slug }}>{p.title}</Link>)}
               <button type="button" onClick={() => window.dispatchEvent(new Event("n6-cookie-open"))}>{t("ck_foot")}</button>
+              <Link to="/giris" search={{ personel: true }} className="staff">{t("foot_staff")}</Link>
             </nav>
             <nav>
               <Link to="/biz-kimiz">{t("nav_about")}</Link><Link to="/online-dersler">{t("nav_online")}</Link><Link to="/randevu">{t("btn_book")}</Link><Link to="/giris">{t("foot_login")}</Link>
