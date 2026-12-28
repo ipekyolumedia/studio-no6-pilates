@@ -155,8 +155,9 @@ export const COPY_GROUPS: CopyGroup[] = [
       { k: "ck_foot", label: "Alt bilgideki çerez ayarları bağlantısı", def: "Çerez ayarları" },
       { k: "map_off", label: "Harita kapalıyken görünen yazı", def: "Harita, harici içeriğe izin verdiğinde yüklenir. Haritayı açarsan Google'a bağlantı bilgilerin iletilir.", long: true },
       { k: "map_btn", label: "Haritayı göster butonu", def: "Haritayı göster" },
-      { k: "cs_read", label: "Onay kutusu 1 (okudum)", def: "{aydinlatma} ve {acikriza}'ni okudum.", hint: "{aydinlatma} ve {acikriza} metin bağlantısına dönüşür" },
-      { k: "cs_ok", label: "Onay kutusu 2 (onayladım)", def: "Aydınlatma Metni ve KVKK Açık Rıza Metni'ni onaylıyorum." },
+      { k: "cs_read", label: "Onay kutusu 1 (zorunlu: okudum)", def: "{aydinlatma}'ni okudum.", hint: "{aydinlatma} metin bağlantısına dönüşür" },
+      { k: "cs_ok", label: "Onay kutusu 2 (zorunlu: onaylıyorum)", def: "Aydınlatma Metni'ni onaylıyorum." },
+      { k: "cs_riza", label: "Onay kutusu 3 (isteğe bağlı açık rıza)", def: "{acikriza} kapsamında kişisel verilerimin işlenmesine açık rıza veriyorum. (İsteğe bağlı; vermesen de üye olabilirsin.)", hint: "{acikriza} metin bağlantısına dönüşür", long: true },
     ],
   },
 ];

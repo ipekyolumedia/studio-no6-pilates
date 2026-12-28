@@ -20,6 +20,7 @@ function Login() {
   const [staffMode, setStaffMode] = useState<null | "login" | "apply" | "setup">(null);
   const [f, setF] = useState({ name: "", email: "", phone: "", password: "" });
   const [kvkk, setKvkk] = useState(false);
+  const [riza, setRiza] = useState(false);
   const [ayd, setAyd] = useState(false);
   const [contract, setContract] = useState(false);
   const [showContract, setShowContract] = useState(false);
@@ -34,7 +35,7 @@ function Login() {
 
   const submitMember = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setMsg(null);
-    const res = mode === "login" ? await api<{ role: string }>("login", { email: f.email, password: f.password }) : await api<{ role: string }>("register", { ...f, kvkk, aydinlatma: ayd });
+    const res = mode === "login" ? await api<{ role: string }>("login", { email: f.email, password: f.password }) : await api<{ role: string }>("register", { ...f, kvkk, aydinlatma: ayd, riza });
     setBusy(false);
     if (res.ok) go(res.role); else setMsg({ t: "err", s: res.error ?? "İşlem başarısız" });
   };
@@ -43,8 +44,8 @@ function Login() {
     e.preventDefault(); setBusy(true); setSmsg(null);
     let res: any;
     if (staffMode === "login") res = await api("login", { email: f.email, password: f.password, staff: true });
-    else if (staffMode === "apply") res = await api("registerInstructor", { ...f, kvkk, aydinlatma: ayd, contract });
-    else res = await api("setupAdmin", { ...f, kvkk, aydinlatma: ayd });
+    else if (staffMode === "apply") res = await api("registerInstructor", { ...f, kvkk, aydinlatma: ayd, riza, contract });
+    else res = await api("setupAdmin", { ...f, kvkk, aydinlatma: ayd, riza });
     setBusy(false);
     if (!res.ok) return setSmsg({ t: "err", s: res.error ?? "İşlem başarısız" });
     if (res.pending) { setSmsg({ t: "ok", s: "Başvurunuz alındı. Yönetici onayından sonra eğitmen girişi yapabilirsiniz." }); return; }
@@ -80,7 +81,7 @@ function Login() {
             {field("email", "E-posta", "email", "email")}
             {mode === "register" && field("phone", "Telefon", "tel", "tel")}
             {field("password", mode === "register" ? "Şifre (en az 8 karakter)" : "Şifre", "password", mode === "register" ? "new-password" : "current-password")}
-            {mode === "register" && <Consents texts={s.texts} kvkk={kvkk} setKvkk={setKvkk} ayd={ayd} setAyd={setAyd} />}
+            {mode === "register" && <Consents texts={s.texts} kvkk={kvkk} setKvkk={setKvkk} ayd={ayd} setAyd={setAyd} riza={riza} setRiza={setRiza} />}
             <Msg m={msg} />
             <button className="n6-submit" disabled={busy}><Icon n={mode === "login" ? "lock" : "user"} />{mode === "login" ? "Giriş Yap" : "Üye Ol"}</button>
           </form>
@@ -98,7 +99,7 @@ function Login() {
                 {field("email", "E-posta", "email", "email")}
                 {staffMode !== "login" && field("phone", "Telefon", "tel", "tel")}
                 {field("password", "Şifre", "password", staffMode === "login" ? "current-password" : "new-password")}
-                {staffMode !== "login" && <Consents texts={s.texts} kvkk={kvkk} setKvkk={setKvkk} ayd={ayd} setAyd={setAyd} />}
+                {staffMode !== "login" && <Consents texts={s.texts} kvkk={kvkk} setKvkk={setKvkk} ayd={ayd} setAyd={setAyd} riza={riza} setRiza={setRiza} />}
                 {staffMode === "apply" && (
                   <label className="n6-chk"><input type="checkbox" checked={contract} onChange={(e) => setContract(e.target.checked)} /><span><button type="button" className="n6-link" onClick={() => setShowContract(true)}>Eğitmen Hizmet ve Gizlilik Sözleşmesi</button>'ni okudum, elektronik ortamda kabul ediyorum.</span></label>
                 )}

@@ -960,3 +960,4 @@ form.bk-md{display:grid;gap:12px}
 .ck-wrap{--ink:#1f1a18;--cream:#f6efe9;--paper:#fbf8f5;--blush:#efd2c2;--taupe:#bcaea8;--terra:#b5715e;--terra2:#9a5c4b;--muted:#6f625c;--bd:#eadfd8;font-family:Inter,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
 .ck-wrap *{box-sizing:border-box}
 .ck-wrap h2{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.01em}
+.n6-chk.opt{opacity:.92}

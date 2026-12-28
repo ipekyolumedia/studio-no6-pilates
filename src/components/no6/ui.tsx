@@ -276,20 +276,24 @@ export function Lightbox({ items, index, onClose, free = false, natural = false 
 }
 
 /**
- * Onay kutuları: 1) Aydınlatma Metni ve KVKK Açık Rıza Metni'ni okudum, 2) bu metinleri onaylıyorum.
- * "ayd" = okudum, "kvkk" = onaylıyorum. Metinler yönetim panelindeki politika sayfalarından gelir.
+ * Onay kutuları: 1) Aydınlatma Metni'ni okudum (zorunlu), 2) Aydınlatma Metni'ni onaylıyorum (zorunlu),
+ * 3) KVKK Açık Rıza Metni kapsamında açık rıza (isteğe bağlı). "ayd" = okudum, "kvkk" = onaylıyorum, "riza" = açık rıza.
  */
-export function Consents({ texts, kvkk, setKvkk, ayd, setAyd }: { texts: Record<string, string>; kvkk: boolean; setKvkk: (v: boolean) => void; ayd: boolean; setAyd: (v: boolean) => void }) {
-  const [show, setShow] = useState<null | "acik-riza-metni" | "aydinlatma-metni">(null);
+type Slug = "acik-riza-metni" | "aydinlatma-metni";
+export function Consents({ texts, kvkk, setKvkk, ayd, setAyd, riza, setRiza }: { texts: Record<string, string>; kvkk: boolean; setKvkk: (v: boolean) => void; ayd: boolean; setAyd: (v: boolean) => void; riza?: boolean; setRiza?: (v: boolean) => void }) {
+  const [show, setShow] = useState<null | Slug>(null);
   const pol = (slug: string) => POLICIES.find((p) => p.slug === slug);
-  const title = (slug: "acik-riza-metni" | "aydinlatma-metni") => pol(slug)?.title ?? (slug === "acik-riza-metni" ? "KVKK Açık Rıza Metni" : "Aydınlatma Metni");
-  const body = (slug: "acik-riza-metni" | "aydinlatma-metni") => pol(slug)?.body ?? texts?.[slug === "acik-riza-metni" ? "kvkk" : "aydinlatma"] ?? "";
-  const link = (slug: "acik-riza-metni" | "aydinlatma-metni") => <button type="button" className="n6-link" onClick={() => setShow(slug)}>{title(slug)}</button>;
-  const parts = t("cs_read").split(/(\{aydinlatma\}|\{acikriza\})/);
+  const title = (slug: Slug) => pol(slug)?.title ?? (slug === "acik-riza-metni" ? "KVKK Açık Rıza Metni" : "Aydınlatma Metni");
+  const body = (slug: Slug) => pol(slug)?.body ?? texts?.[slug === "acik-riza-metni" ? "kvkk" : "aydinlatma"] ?? "";
+  const withLinks = (txt: string) => txt.split(/(\{aydinlatma\}|\{acikriza\})/).map((x, i) =>
+    x === "{aydinlatma}" ? <button key={i} type="button" className="n6-link" onClick={() => setShow("aydinlatma-metni")}>{title("aydinlatma-metni")}</button>
+      : x === "{acikriza}" ? <button key={i} type="button" className="n6-link" onClick={() => setShow("acik-riza-metni")}>{title("acik-riza-metni")}</button>
+        : <span key={i}>{x}</span>);
   return (
     <>
-      <label className="n6-chk"><input type="checkbox" checked={ayd} onChange={(e) => { setAyd(e.target.checked); if (!e.target.checked) setKvkk(false); }} /><span>{parts.map((x, i) => x === "{aydinlatma}" ? <span key={i}>{link("aydinlatma-metni")}</span> : x === "{acikriza}" ? <span key={i}>{link("acik-riza-metni")}</span> : <span key={i}>{x}</span>)}</span></label>
-      <label className={`n6-chk${ayd ? "" : " dim"}`}><input type="checkbox" checked={kvkk} disabled={!ayd} onChange={(e) => setKvkk(e.target.checked)} /><span>{t("cs_ok")}{!ayd && <small className="n6-chk-hint"> Önce metinleri okuduğunuzu işaretleyin.</small>}</span></label>
+      <label className="n6-chk"><input type="checkbox" checked={ayd} onChange={(e) => { setAyd(e.target.checked); if (!e.target.checked) setKvkk(false); }} /><span>{withLinks(t("cs_read"))}</span></label>
+      <label className={`n6-chk${ayd ? "" : " dim"}`}><input type="checkbox" checked={kvkk} disabled={!ayd} onChange={(e) => setKvkk(e.target.checked)} /><span>{withLinks(t("cs_ok"))}{!ayd && <small className="n6-chk-hint"> Önce metni okuduğunuzu işaretleyin.</small>}</span></label>
+      {setRiza && <label className="n6-chk opt"><input type="checkbox" checked={!!riza} onChange={(e) => setRiza(e.target.checked)} /><span>{withLinks(t("cs_riza"))}</span></label>}
       {show && (<Modal title={title(show)} onClose={() => setShow(null)}>{body(show)}</Modal>)}
     </>
   );

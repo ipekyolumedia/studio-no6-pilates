@@ -70,3 +70,5 @@ Mesafeli Sözleşmeler Yönetmeliği uyarınca Üye, hizmet ifasına başlanmada
 
 9. YÜRÜRLÜK
 Üye, online derse kaydolarak bu sözleşmeyi okuduğunu ve kabul ettiğini beyan eder. Uyuşmazlıklarda Ankara mahkemeleri ve icra daireleri yetkilidir.', 1, 4);
+ALTER TABLE users ADD COLUMN riza_at TEXT;
+ALTER TABLE online_requests ADD COLUMN riza INTEGER NOT NULL DEFAULT 0;

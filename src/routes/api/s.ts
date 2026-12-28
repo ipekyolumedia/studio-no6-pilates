@@ -67,7 +67,7 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       const name = str(b.name, 80), email = str(b.email, 120).toLowerCase(), phone = str(b.phone, 30), pw = String(b.password ?? "");
       if (!name || !emailOk(email)) return fail("Ad soyad ve geçerli bir e-posta girin");
       if (pw.length < 8) return fail("Şifre en az 8 karakter olmalı");
-      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma metni ve KVKK onayı gerekli");
+      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma Metni'ni okuduğunuzu ve onayladığınızı işaretleyin");
       const s = await getSettings(d);
       let role = "member", active = 1, contractAt: string | null = null, contractText: string | null = null;
       if (action === "registerInstructor") {
@@ -83,8 +83,8 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       const { hash, salt } = await hashPassword(pw);
       const now = new Date().toISOString();
       const r = await d.prepare(
-        `INSERT INTO users (email, pass, salt, name, phone, role, active, kvkk_at, aydinlatma_at, contract_at, contract_text) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-      ).bind(email, hash, salt, name, phone, role, active, now, now, contractAt, contractText).run();
+        `INSERT INTO users (email, pass, salt, name, phone, role, active, kvkk_at, aydinlatma_at, contract_at, contract_text, riza_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      ).bind(email, hash, salt, name, phone, role, active, now, now, contractAt, contractText, b.riza ? now : null).run();
       const id = Number(r.meta.last_row_id);
       if (role === "instructor") {
         await notify(d, await adminIds(d), "Yeni eğitmen başvurusu", `${name} (${email}) eğitmen olarak kayıt oldu ve sözleşmeyi onayladı. Hesabı Yönetim > Kullanıcılar bölümünden aktif edebilirsiniz.`);
@@ -119,9 +119,9 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
     case "onlineRequest": {
       const name = str(b.name, 80), email = str(b.email, 120), phone = str(b.phone, 30), message = str(b.message, 2000);
       if (!name || (!emailOk(email) && !phone)) return fail("Ad soyad ve e-posta ya da telefon girin");
-      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma metni ve KVKK onayı gerekli");
-      await d.prepare("INSERT INTO online_requests (name, email, phone, message) VALUES (?,?,?,?)").bind(name, email, phone, message).run();
-      const html = mailLayout("Yeni online ders talebi", [["Ad Soyad", name], ["E-posta", email], ["Telefon", phone], ["Mesaj", message], ["KVKK / Aydınlatma", "Onaylandı"]]);
+      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma Metni'ni okuduğunuzu ve onayladığınızı işaretleyin");
+      await d.prepare("INSERT INTO online_requests (name, email, phone, message, riza) VALUES (?,?,?,?,?)").bind(name, email, phone, message, b.riza ? 1 : 0).run();
+      const html = mailLayout("Yeni online ders talebi", [["Ad Soyad", name], ["E-posta", email], ["Telefon", phone], ["Mesaj", message], ["Aydınlatma Metni", "Okundu ve onaylandı"], ["Açık rıza", b.riza ? "Verildi" : "Verilmedi"]]);
       await sendMail(d, await studioEmail(d), "Yeni online ders talebi: " + name, html);
       if (emailOk(email)) await sendMail(d, email, "Online ders talebiniz alındı", mailLayout("Talebiniz alındı", [["Ad Soyad", name]], "Ekibimiz en kısa sürede program ve ücret bilgisiyle size dönüş yapacak."));
       await notify(d, await adminIds(d), "Yeni online ders talebi", `${name} · ${email || phone}`, false);
@@ -134,7 +134,7 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       const lesson = str(b.lesson, 120), date = str(b.date, 10), time = str(b.time, 5), note = str(b.note, 1000);
       if (!lesson || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return fail("Ders, tarih ve saat seçin");
       if (new Date(`${date}T${time}:00+03:00`).getTime() < Date.now()) return fail("Geçmiş bir tarih seçilemez");
-      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma metni ve KVKK onayı gerekli");
+      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma Metni'ni okuduğunuzu ve onayladığınızı işaretleyin");
       const r = await d.prepare("INSERT INTO appointments (user_id, lesson, date, time, note) VALUES (?,?,?,?,?)").bind(me.id, lesson, date, time, note).run();
       const rows: [string, string][] = [["Üye", me.name], ["E-posta", me.email], ["Telefon", me.phone ?? ""], ["Ders", lesson], ["Tarih", trDate(date)], ["Saat", time], ["Not", note], ["Kalan kullanım hakkı", String(me.credits)], ["KVKK / Aydınlatma", "Okundu ve onaylandı"]];
       await sendMail(d, await studioEmail(d), `Yeni randevu talebi: ${me.name} · ${trDate(date)} ${time}`, mailLayout("Yeni randevu talebi", rows));

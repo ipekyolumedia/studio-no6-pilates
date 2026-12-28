@@ -137,8 +137,8 @@ function Admin() {
           {tab === "talepler" && (<>
             <h2 className="disp">Online ders talepleri</h2>
             <p className="hint">Online ders sayfasındaki formdan gelenler. Her talep ayrıca bildirim e-postasına gönderilir.</p>
-            <div className="n6-box n6-scroll"><table className="n6-tbl"><thead><tr><th>Tarih</th><th>Ad Soyad</th><th>E-posta</th><th>Telefon</th><th>Mesaj</th></tr></thead>
-              <tbody>{d.requests.map((r: any) => (<tr key={r.id}><td>{new Date(r.created_at + "Z").toLocaleString("tr-TR")}</td><td>{r.name}</td><td>{r.email}</td><td>{r.phone}</td><td style={{ whiteSpace: "pre-line" }}>{r.message}</td></tr>))}</tbody></table>
+            <div className="n6-box n6-scroll"><table className="n6-tbl"><thead><tr><th>Tarih</th><th>Ad Soyad</th><th>E-posta</th><th>Telefon</th><th>Mesaj</th><th>Açık rıza</th></tr></thead>
+              <tbody>{d.requests.map((r: any) => (<tr key={r.id}><td>{new Date(r.created_at + "Z").toLocaleString("tr-TR")}</td><td>{r.name}</td><td>{r.email}</td><td>{r.phone}</td><td style={{ whiteSpace: "pre-line" }}>{r.message}</td><td>{r.riza ? "Var" : "Yok"}</td></tr>))}</tbody></table>
               {!d.requests.length && <p style={{ color: "var(--muted)" }}>Henüz talep yok.</p>}</div>
           </>)}
 
