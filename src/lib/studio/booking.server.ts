@@ -348,7 +348,7 @@ export async function bookingAction(action: string, b: Body, me: User | null, d:
 
     case "bkMemberFile": {
       const id = int(b.id);
-      const m = await d.prepare("SELECT id, name, email, phone, byear, job, active, created_at, kvkk_at, aydinlatma_at FROM users WHERE id = ? AND role = 'member'").bind(id).first<any>();
+      const m = await d.prepare("SELECT id, name, email, phone, byear, job, active, created_at, kvkk_at, aydinlatma_at, riza_at FROM users WHERE id = ? AND role = 'member'").bind(id).first<any>();
       if (!m) return fail("Üye bulunamadı");
       const stats = await memberStats(d, id, bs);
       const pkgs = await queryAll<Pkg>(d, "SELECT * FROM member_packages WHERE user_id = ? ORDER BY id DESC", id);

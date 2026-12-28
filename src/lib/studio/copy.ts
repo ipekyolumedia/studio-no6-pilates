@@ -136,6 +136,30 @@ export const COPY_GROUPS: CopyGroup[] = [
       { k: "bk_ok", label: "Yer ayrıldı mesajı", def: "Yerin ayrıldı. Hocana ve stüdyoya bildirildi." },
     ],
   },
+  {
+    id: "cookie", title: "Çerez bildirimi ve onay kutuları", fields: [
+      { k: "ck_title", label: "Çerez bildirimi başlığı", def: "Çerezler ve gizliliğin" },
+      { k: "ck_text", label: "Çerez bildirimi metni", def: "Sitemiz yalnızca çalışması için gerekli çerezleri kullanır. Ana sayfadaki Google Haritalar haritası isteğe bağlıdır; izin verirsen Google çerez kurabilir ve bağlantı bilgilerin yurt dışına (ABD) aktarılabilir. Analitik veya reklam çerezi kullanmıyoruz.", long: true },
+      { k: "ck_abroad", label: "Yurt dışı aktarım bilgisi (bildirimde)", def: "Site GitHub (ABD), randevu sistemi Cloudflare (ABD), e-postalar Google (ABD) altyapısında çalışır; bu nedenle bazı bilgilerin yurt dışına aktarılır. Ayrıntılar Çerez Politikası'nda.", long: true },
+      { k: "ck_accept", label: "Kabul et butonu", def: "Tümünü kabul et" },
+      { k: "ck_reject", label: "Reddet butonu", def: "Reddet" },
+      { k: "ck_edit", label: "Düzenle butonu", def: "Tercihleri düzenle" },
+      { k: "ck_save", label: "Kaydet butonu", def: "Seçimimi kaydet" },
+      { k: "ck_policy", label: "Politika bağlantısı", def: "Çerez Politikası" },
+      { k: "ck_nec_t", label: "Zorunlu çerezler başlığı", def: "Zorunlu çerezler" },
+      { k: "ck_nec_d", label: "Zorunlu çerezler açıklaması", def: "Giriş oturumunu açık tutar, çerez tercihini hatırlar ve sayfaların doğru açılmasını sağlar. Kapatılamaz.", long: true },
+      { k: "ck_ext_t", label: "Harici içerik başlığı", def: "Harici içerik (Google Haritalar)" },
+      { k: "ck_ext_d", label: "Harici içerik açıklaması", def: "Ana sayfadaki konum haritasını yükler. Google LLC çerez kurabilir; IP adresin ve tarayıcı bilgilerin Google'ın ABD dahil yurt dışındaki sunucularına iletilebilir.", long: true },
+      { k: "ck_ana_t", label: "Analitik / pazarlama başlığı", def: "Analitik ve pazarlama" },
+      { k: "ck_ana_d", label: "Analitik / pazarlama açıklaması", def: "Kullanılmıyor. Sitemizde ziyaretçi takibi veya reklam çerezi yok.", long: true },
+      { k: "ck_foot", label: "Alt bilgideki çerez ayarları bağlantısı", def: "Çerez ayarları" },
+      { k: "map_off", label: "Harita kapalıyken görünen yazı", def: "Harita, harici içeriğe izin verdiğinde yüklenir. Haritayı açarsan Google'a bağlantı bilgilerin iletilir.", long: true },
+      { k: "map_btn", label: "Haritayı göster butonu", def: "Haritayı göster" },
+      { k: "cs_read", label: "Onay kutusu 1 (zorunlu: okudum)", def: "{aydinlatma}'ni okudum.", hint: "{aydinlatma} metin bağlantısına dönüşür" },
+      { k: "cs_ok", label: "Onay kutusu 2 (zorunlu: onaylıyorum)", def: "Aydınlatma Metni'ni onaylıyorum." },
+      { k: "cs_riza", label: "Onay kutusu 3 (isteğe bağlı açık rıza)", def: "{acikriza} kapsamında kişisel verilerimin işlenmesine açık rıza veriyorum. (İsteğe bağlı; vermesen de üye olabilirsin.)", hint: "{acikriza} metin bağlantısına dönüşür", long: true },
+    ],
+  },
 ];
 
 export const COPY_DEFAULTS: Record<string, string> = Object.fromEntries(COPY_GROUPS.flatMap((g) => g.fields.map((f) => [f.k, f.def])));

@@ -17,6 +17,7 @@ import { Route as HesabimRouteImport } from './routes/hesabim'
 import { Route as GirisRouteImport } from './routes/giris'
 import { Route as BizKimizRouteImport } from './routes/biz-kimiz'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PolitikaSlugRouteImport } from './routes/politika.$slug'
 
 const YonetimRoute = YonetimRouteImport.update({
   id: '/yonetim',
@@ -58,6 +59,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PolitikaSlugRoute = PolitikaSlugRouteImport.update({
+  id: '/politika/$slug',
+  path: '/politika/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/randevu': typeof RandevuRoute
   '/sozlesme': typeof SozlesmeRoute
   '/yonetim': typeof YonetimRoute
+  '/politika/$slug': typeof PolitikaSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/randevu': typeof RandevuRoute
   '/sozlesme': typeof SozlesmeRoute
   '/yonetim': typeof YonetimRoute
+  '/politika/$slug': typeof PolitikaSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/randevu': typeof RandevuRoute
   '/sozlesme': typeof SozlesmeRoute
   '/yonetim': typeof YonetimRoute
+  '/politika/$slug': typeof PolitikaSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
     | '/randevu'
     | '/sozlesme'
     | '/yonetim'
+    | '/politika/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/randevu'
     | '/sozlesme'
     | '/yonetim'
+    | '/politika/$slug'
   id:
     | '__root__'
     | '/'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/randevu'
     | '/sozlesme'
     | '/yonetim'
+    | '/politika/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,6 +144,7 @@ export interface RootRouteChildren {
   RandevuRoute: typeof RandevuRoute
   SozlesmeRoute: typeof SozlesmeRoute
   YonetimRoute: typeof YonetimRoute
+  PolitikaSlugRoute: typeof PolitikaSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/politika/$slug': {
+      id: '/politika/$slug'
+      path: '/politika/$slug'
+      fullPath: '/politika/$slug'
+      preLoaderRoute: typeof PolitikaSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -204,6 +224,7 @@ const rootRouteChildren: RootRouteChildren = {
   RandevuRoute: RandevuRoute,
   SozlesmeRoute: SozlesmeRoute,
   YonetimRoute: YonetimRoute,
+  PolitikaSlugRoute: PolitikaSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

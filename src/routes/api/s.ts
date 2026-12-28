@@ -23,6 +23,7 @@ const TABLES: Record<string, string[]> = {
   gallery: ["image", "caption", "sort"],
   reviews: ["author", "rating", "text", "date", "photo", "sort"],
   schedule: ["day", "time", "lesson", "instructor", "sort"],
+  policies: ["slug", "title", "body", "footer", "sort"],
 };
 const SETTING_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "google", "notify_email", "texts", "copy", "booking"];
 const ROLE_TR: Record<string, string> = { member: "Üye", instructor: "Eğitmen", admin: "Yönetici" };
@@ -66,7 +67,7 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       const name = str(b.name, 80), email = str(b.email, 120).toLowerCase(), phone = str(b.phone, 30), pw = String(b.password ?? "");
       if (!name || !emailOk(email)) return fail("Ad soyad ve geçerli bir e-posta girin");
       if (pw.length < 8) return fail("Şifre en az 8 karakter olmalı");
-      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma metni ve KVKK onayı gerekli");
+      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma Metni'ni okuduğunuzu ve onayladığınızı işaretleyin");
       const s = await getSettings(d);
       let role = "member", active = 1, contractAt: string | null = null, contractText: string | null = null;
       if (action === "registerInstructor") {
@@ -82,8 +83,8 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       const { hash, salt } = await hashPassword(pw);
       const now = new Date().toISOString();
       const r = await d.prepare(
-        `INSERT INTO users (email, pass, salt, name, phone, role, active, kvkk_at, aydinlatma_at, contract_at, contract_text) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-      ).bind(email, hash, salt, name, phone, role, active, now, now, contractAt, contractText).run();
+        `INSERT INTO users (email, pass, salt, name, phone, role, active, kvkk_at, aydinlatma_at, contract_at, contract_text, riza_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      ).bind(email, hash, salt, name, phone, role, active, now, now, contractAt, contractText, b.riza ? now : null).run();
       const id = Number(r.meta.last_row_id);
       if (role === "instructor") {
         await notify(d, await adminIds(d), "Yeni eğitmen başvurusu", `${name} (${email}) eğitmen olarak kayıt oldu ve sözleşmeyi onayladı. Hesabı Yönetim > Kullanıcılar bölümünden aktif edebilirsiniz.`);
@@ -118,9 +119,9 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
     case "onlineRequest": {
       const name = str(b.name, 80), email = str(b.email, 120), phone = str(b.phone, 30), message = str(b.message, 2000);
       if (!name || (!emailOk(email) && !phone)) return fail("Ad soyad ve e-posta ya da telefon girin");
-      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma metni ve KVKK onayı gerekli");
-      await d.prepare("INSERT INTO online_requests (name, email, phone, message) VALUES (?,?,?,?)").bind(name, email, phone, message).run();
-      const html = mailLayout("Yeni online ders talebi", [["Ad Soyad", name], ["E-posta", email], ["Telefon", phone], ["Mesaj", message], ["KVKK / Aydınlatma", "Onaylandı"]]);
+      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma Metni'ni okuduğunuzu ve onayladığınızı işaretleyin");
+      await d.prepare("INSERT INTO online_requests (name, email, phone, message, riza) VALUES (?,?,?,?,?)").bind(name, email, phone, message, b.riza ? 1 : 0).run();
+      const html = mailLayout("Yeni online ders talebi", [["Ad Soyad", name], ["E-posta", email], ["Telefon", phone], ["Mesaj", message], ["Aydınlatma Metni", "Okundu ve onaylandı"], ["Açık rıza", b.riza ? "Verildi" : "Verilmedi"]]);
       await sendMail(d, await studioEmail(d), "Yeni online ders talebi: " + name, html);
       if (emailOk(email)) await sendMail(d, email, "Online ders talebiniz alındı", mailLayout("Talebiniz alındı", [["Ad Soyad", name]], "Ekibimiz en kısa sürede program ve ücret bilgisiyle size dönüş yapacak."));
       await notify(d, await adminIds(d), "Yeni online ders talebi", `${name} · ${email || phone}`, false);
@@ -133,7 +134,7 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       const lesson = str(b.lesson, 120), date = str(b.date, 10), time = str(b.time, 5), note = str(b.note, 1000);
       if (!lesson || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return fail("Ders, tarih ve saat seçin");
       if (new Date(`${date}T${time}:00+03:00`).getTime() < Date.now()) return fail("Geçmiş bir tarih seçilemez");
-      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma metni ve KVKK onayı gerekli");
+      if (!b.kvkk || !b.aydinlatma) return fail("Aydınlatma Metni'ni okuduğunuzu ve onayladığınızı işaretleyin");
       const r = await d.prepare("INSERT INTO appointments (user_id, lesson, date, time, note) VALUES (?,?,?,?,?)").bind(me.id, lesson, date, time, note).run();
       const rows: [string, string][] = [["Üye", me.name], ["E-posta", me.email], ["Telefon", me.phone ?? ""], ["Ders", lesson], ["Tarih", trDate(date)], ["Saat", time], ["Not", note], ["Kalan kullanım hakkı", String(me.credits)], ["KVKK / Aydınlatma", "Okundu ve onaylandı"]];
       await sendMail(d, await studioEmail(d), `Yeni randevu talebi: ${me.name} · ${trDate(date)} ${time}`, mailLayout("Yeni randevu talebi", rows));
@@ -221,13 +222,20 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       const vals = cols.map((c) => {
         const v = row[c];
         if (c === "certificates") return JSON.stringify(Array.isArray(v) ? v.slice(0, 30).map((x: any) => ({ title: String(x?.title ?? "").slice(0, 200), image: String(x?.image ?? "").slice(0, 500) })) : safeJson(String(v ?? "[]"), []));
+        if (c === "slug") return slugify(String(v ?? "") || String(row.title ?? "")) || `sayfa-${Date.now()}`;
+        if (c === "footer") return v === "0" || v === 0 || v === false ? 0 : 1;
+        if (c === "body" && table === "policies") return String(v ?? "").slice(0, 60000);
         if (c === "dur") return Math.min(240, Math.max(10, int(v, 50)));
         if (c === "cap") return Math.min(50, Math.max(1, int(v, 4)));
         if (c === "sort" || c === "rating" || c === "category_id") return v === "" || v == null ? (c === "category_id" ? null : 0) : int(v);
         return String(v ?? "").slice(0, 8000);
       });
+      if (table === "policies") {
+        const dup = await d.prepare("SELECT id FROM policies WHERE slug = ? AND id != ?").bind(vals[0], int(row.id)).first();
+        if (dup) return fail("Bu bağlantı adı başka bir sayfada kullanılıyor");
+      }
       if (row.id) {
-        await d.prepare(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(", ")} WHERE id = ?`).bind(...vals, int(row.id)).run();
+        await d.prepare(`UPDATE ${table} SET ${cols.map((c) => `${c} = ?`).join(", ")}${table === "policies" ? ", updated_at = datetime('now')" : ""} WHERE id = ?`).bind(...vals, int(row.id)).run();
         return ok({ id: int(row.id) });
       }
       const r = await d.prepare(`INSERT INTO ${table} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`).bind(...vals).run();
@@ -336,6 +344,11 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       return fail("Bilinmeyen işlem", 404);
     }
   }
+}
+
+function slugify(s: string) {
+  const map: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", Ç: "c", Ğ: "g", İ: "i", Ö: "o", Ş: "s", Ü: "u" };
+  return s.replace(/[çğıöşüÇĞİÖŞÜ]/g, (c) => map[c]).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 }
 
 function trDate(iso: string) {

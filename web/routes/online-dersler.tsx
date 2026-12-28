@@ -14,15 +14,16 @@ function Online() {
   const o = s.online as Record<string, string>;
   const [f, setF] = useState({ name: "", email: "", phone: "", message: "" });
   const [kvkk, setKvkk] = useState(false);
+  const [riza, setRiza] = useState(false);
   const [ayd, setAyd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ t: "ok" | "err"; s: string } | null>(null);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setMsg(null);
-    const r = await api("onlineRequest", { ...f, kvkk, aydinlatma: ayd });
+    const r = await api("onlineRequest", { ...f, kvkk, aydinlatma: ayd, riza });
     setBusy(false);
-    if (r.ok) { setMsg({ t: "ok", s: t("on_form_ok") }); setF({ name: "", email: "", phone: "", message: "" }); setKvkk(false); setAyd(false); }
+    if (r.ok) { setMsg({ t: "ok", s: t("on_form_ok") }); setF({ name: "", email: "", phone: "", message: "" }); setKvkk(false); setAyd(false); setRiza(false); }
     else setMsg({ t: "err", s: r.error ?? "Gönderilemedi" });
   };
   const lines = String(o.details ?? "").split("\n").filter(Boolean);
@@ -64,7 +65,7 @@ function Online() {
               <label>Telefon<input className="n6-in" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
             </div>
             <label>Mesajınız<textarea className="n6-in" value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} placeholder={t("on_form_ph")} /></label>
-            <Consents texts={s.texts} kvkk={kvkk} setKvkk={setKvkk} ayd={ayd} setAyd={setAyd} />
+            <Consents texts={s.texts} kvkk={kvkk} setKvkk={setKvkk} ayd={ayd} setAyd={setAyd} riza={riza} setRiza={setRiza} />
             <Msg m={msg} />
             <button className="n6-submit" disabled={busy}><Icon n="mail" />{busy ? "Gönderiliyor" : t("on_form_btn")}</button>
           </form>

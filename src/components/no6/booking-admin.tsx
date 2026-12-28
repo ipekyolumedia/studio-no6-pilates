@@ -241,7 +241,7 @@ function MemberFile({ id, bk, onClose, onChanged, onEdit, onPkg }: { id: number;
   const memRow = bk.members.find((x: any) => x.id === m.id) ?? m;
   return (
     <Modal wide eyebrow="Üye dosyası · yalnız yönetici" title={m.name} onClose={onClose}>
-      <p className="hint" style={{ marginTop: 0 }}>{m.email}{m.phone ? ` · ${m.phone}` : ""}{age ? ` · ${age} yaş` : ""}{m.job ? ` · ${m.job}` : ""}{st.first ? ` · İlk ders ${fmtDate(st.first)}` : ""}{m.kvkk_at ? ` · KVKK onayı ${new Date(m.kvkk_at).toLocaleDateString("tr-TR")}` : ""}</p>
+      <p className="hint" style={{ marginTop: 0 }}>{m.email}{m.phone ? ` · ${m.phone}` : ""}{age ? ` · ${age} yaş` : ""}{m.job ? ` · ${m.job}` : ""}{st.first ? ` · İlk ders ${fmtDate(st.first)}` : ""}{m.kvkk_at ? ` · Aydınlatma onayı ${new Date(m.kvkk_at).toLocaleDateString("tr-TR")}` : ""}{m.riza_at ? ` · Açık rıza ${new Date(m.riza_at).toLocaleDateString("tr-TR")}` : " · Açık rıza yok"}</p>
       <div className="n6-row" style={{ marginBottom: 12 }}>
         <button className="n6-btn sm" onClick={() => onPkg(memRow)}>{d.current ? "Paket yenile" : "Paket tanımla"}</button>
         <button className="n6-btn sm ghost" onClick={() => onEdit(memRow)}><Icon n="edit" s={14} />Bilgileri düzenle</button>
