@@ -137,6 +137,13 @@ export const COPY_GROUPS: CopyGroup[] = [
     ],
   },
   {
+    id: "member", title: "Üye paneli: sabit rezervasyon ve gelişim tablosu", fields: [
+      { k: "fx_intro", label: "Sabit rezervasyon açıklaması", def: "Her hafta aynı gün ve saatteki derse otomatik yer ayrılsın. Takvimde uygun ders açıldığında paketinden 1 ders düşülerek yerin ayrılır; dolu derslerde bekleme listesine alınırsın. İstemediğin haftayı Randevularım'dan iptal edebilirsin.", long: true },
+      { k: "pg_consent_intro", label: "Gelişim tablosu: rıza açıklaması", def: "Gelişim tablosunda kilo, vücut ölçüleri, yağ oranı ve esneklik gibi ölçümlerin saklanır ve zaman içindeki değişimini görürsün. Bu veriler sağlık verisi sayılabildiği için yalnızca açık rızanla kaydedilir. Rıza vermek isteğe bağlıdır; vermesen de derslere katılabilirsin. Rızanı istediğin zaman geri alabilirsin; bu durumda ölçümlerin silinir.", long: true },
+      { k: "pg_consent", label: "Gelişim tablosu: rıza kutusu", def: "Vücut ölçümlerimin (kilo, ölçüler, yağ oranı, esneklik vb.) gelişimimi takip etmek amacıyla Studio No:6 Pilates tarafından kaydedilmesine ve eğitmenlerimin görmesine açık rıza veriyorum.", long: true },
+    ],
+  },
+  {
     id: "cookie", title: "Çerez bildirimi ve onay kutuları", fields: [
       { k: "ck_title", label: "Çerez bildirimi başlığı", def: "Çerezler ve gizliliğin" },
       { k: "ck_text", label: "Çerez bildirimi metni", def: "Yalnızca gerekli çerezleri kullanıyoruz. Harita için izin verirsen Google çerez kurabilir ve verilerin yurt dışına (ABD) aktarılabilir.", long: true },

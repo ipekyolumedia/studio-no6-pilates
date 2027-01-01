@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { path, media, fetchSite, api, Consents, Icon, Logo, Marquee, Modal, Msg, panelPath, siteHead, useMe, type SiteData, t } from "@/components/no6/ui";
+import { ForgotPassword, GoogleLogin } from "@/components/no6/extras";
 
 export const Route = createFileRoute("/giris")({
   loader: () => fetchSite(),
@@ -27,6 +28,10 @@ function Login() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<M>(null);
   const [smsg, setSmsg] = useState<M>(null);
+  const [forgot, setForgot] = useState(false);
+  const [gPending, setGPending] = useState<null | { credential: string; name: string; email: string }>(null);
+  const [gPhone, setGPhone] = useState("");
+  const gid = String(s.auth?.google_client_id ?? "");
 
   const go = (role: string) => {
     const target = r && r.startsWith("/") && !r.startsWith("//") ? r : panelPath(role);
@@ -38,6 +43,18 @@ function Login() {
     const res = mode === "login" ? await api<{ role: string }>("login", { email: f.email, password: f.password }) : await api<{ role: string }>("register", { ...f, kvkk, aydinlatma: ayd, riza });
     setBusy(false);
     if (res.ok) go(res.role); else setMsg({ t: "err", s: res.error ?? "İşlem başarısız" });
+  };
+
+  const google = async (credential: string, extra: Record<string, unknown> = {}) => {
+    setBusy(true); setMsg(null); setSmsg(null);
+    const res = await api<{ role: string; needConsent?: boolean; name?: string; email?: string }>("googleLogin", { credential, ...extra });
+    setBusy(false);
+    if (!res.ok) { (personel ? setSmsg : setMsg)({ t: "err", s: res.error ?? "Google ile giriş yapılamadı" }); return; }
+    if (res.needConsent) {
+      if (personel) { setSmsg({ t: "err", s: "Bu Google hesabıyla kayıtlı bir yönetici ya da eğitmen hesabı yok. Yöneticiden hesabınızı bu e-postayla açmasını isteyin." }); return; }
+      setGPending({ credential, name: res.name ?? "", email: res.email ?? "" }); setMode("register"); return;
+    }
+    go(res.role);
   };
 
   const submitStaff = async (e: React.FormEvent) => {
@@ -72,7 +89,16 @@ function Login() {
           {me ? (
             <div className="n6-msg ok">{me.name} olarak giriş yaptınız. <Link to={panelPath(me.role)} className="n6-link">Hesabınıza gidin</Link></div>
           ) : null}
-          {!personel ? (<>
+          {forgot ? <ForgotPassword email0={f.email} onClose={() => setForgot(false)} /> : gPending ? (
+            <form className="n6-box n6-form" onSubmit={(e) => { e.preventDefault(); void google(gPending.credential, { kvkk, aydinlatma: ayd, riza, phone: gPhone, name: gPending.name }); }}>
+              <h3>Üyeliğini tamamla</h3>
+              <p className="mut" style={{ margin: 0 }}>{gPending.name} · {gPending.email}</p>
+              <label>Telefon<input className="n6-in" type="tel" autoComplete="tel" value={gPhone} onChange={(e) => setGPhone(e.target.value)} /></label>
+              <Consents texts={s.texts} kvkk={kvkk} setKvkk={setKvkk} ayd={ayd} setAyd={setAyd} riza={riza} setRiza={setRiza} />
+              <Msg m={msg} />
+              <div className="n6-row"><button type="button" className="n6-btn ghost" onClick={() => setGPending(null)}>Vazgeç</button><button className="n6-submit" style={{ padding: "0 22px" }} disabled={busy}><Icon n="user" />Üye ol</button></div>
+            </form>
+          ) : !personel ? (<>
           <div className="n6-seg2" role="tablist">
             <button role="tab" aria-selected={mode === "login"} onClick={() => { setMode("login"); setMsg(null); }}>{t("gi_tab_login")}</button>
             <button role="tab" aria-selected={mode === "register"} onClick={() => { setMode("register"); setMsg(null); }}>{t("gi_tab_reg")}</button>
@@ -85,7 +111,9 @@ function Login() {
             {mode === "register" && <Consents texts={s.texts} kvkk={kvkk} setKvkk={setKvkk} ayd={ayd} setAyd={setAyd} riza={riza} setRiza={setRiza} />}
             <Msg m={msg} />
             <button className="n6-submit" disabled={busy}><Icon n={mode === "login" ? "lock" : "user"} />{mode === "login" ? "Giriş Yap" : "Üye Ol"}</button>
+            {mode === "login" && <button type="button" className="n6-link" style={{ alignSelf: "flex-start", fontSize: 14 }} onClick={() => setForgot(true)}>Şifremi unuttum</button>}
           </form>
+          {gid && <><div className="ex-or"><span>ya da</span></div><GoogleLogin clientId={gid} onCredential={(c) => void google(c)} label={mode === "login" ? "Google ile giriş yap" : "Google ile üye ol"} /></>}
 
           </>) : (
           <div className="n6-staffbox open">
@@ -107,7 +135,10 @@ function Login() {
                 )}
                 <Msg m={smsg} />
                 <button className="n6-submit" disabled={busy}>{staffMode === "login" ? "Yönetici / Eğitmen Girişi" : staffMode === "apply" ? "Eğitmen Başvurusu Gönder" : "Yönetici Hesabı Oluştur"}</button>
+                {staffMode === "login" && <button type="button" className="n6-link" style={{ alignSelf: "flex-start", fontSize: 14 }} onClick={() => setForgot(true)}>Şifremi unuttum</button>}
               </form>
+            )}
+            {staffMode === "login" && gid && (<><div className="ex-or"><span>ya da</span></div><GoogleLogin clientId={gid} onCredential={(c) => void google(c)} label="Google ile giriş yap" /></>
             )}
             <Link to="/giris" className="n6-link" style={{ display: "inline-block", marginTop: 14, fontSize: 13 }}>Üye girişine dön</Link>
           </div>

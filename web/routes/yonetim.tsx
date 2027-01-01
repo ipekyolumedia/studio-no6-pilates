@@ -4,6 +4,7 @@ import { authHeader, API, path, media, api, Icon, Logo, Msg, type IconName } fro
 import { DAYS } from "@/components/no6/blocks";
 import { ApptCalendar, WeekSchedule } from "@/components/no6/studio";
 import { AdminCalendar, AdminDash, AdminMembers, AdminRules, CopyEditor, MailSetup, useBk } from "@/components/no6/booking-admin";
+import { AdminRequests, NotifBox, ProgressPicker } from "@/components/no6/extras";
 
 export const Route = createFileRoute("/yonetim")({
   head: () => ({ meta: [{ title: "Yönetim Paneli | Studio No:6 Pilates" }, { name: "robots", content: "noindex" }] }),
@@ -17,9 +18,9 @@ const ROLE: Record<string, string> = { member: "Üye", instructor: "Eğitmen", a
 const fmt = (d: string) => d.split("-").reverse().join(".");
 
 const TAB_GROUPS: [string, [string, string, IconName][]][] = [
-  ["Randevu sistemi", [["rz_ozet", "Özet", "settings"], ["rz_takvim", "Takvim", "calendar"], ["rz_uyeler", "Üyeler", "users"], ["rz_kural", "Paketler ve kurallar", "layers"]]],
+  ["Randevu sistemi", [["rz_ozet", "Özet", "settings"], ["rz_takvim", "Takvim", "calendar"], ["rz_uyeler", "Üyeler", "users"], ["rz_kural", "Paketler ve kurallar", "layers"], ["rz_talep", "Eğitmen talepleri", "doc"], ["rz_gelisim", "Gelişim tabloları", "heart"]]],
   ["Site içeriği", [["genel", "Genel, açılış ve kayan yazı", "image"], ["sitemetin", "Site metinleri", "edit"], ["hakkimizda", "Hakkımızda", "info"], ["kadro", "Kadromuz", "users"], ["dersler", "Derslerimiz", "layers"], ["online", "Online dersler", "video"], ["program", "Ders programı", "clock"], ["galeri", "Stüdyo görselleri", "image"], ["yorumlar", "Yorumlar", "star"]]],
-  ["Hesaplar ve iletişim", [["kullanicilar", "Hesaplar ve eğitmenler", "user"], ["bildirim", "Bildirim gönder", "bell"], ["talepler", "Online ders talepleri", "mail"], ["politika", "Politika sayfaları", "doc"], ["metinler", "Eğitmen sözleşmesi", "doc"], ["eposta", "E-posta", "mail"]]],
+  ["Hesaplar ve iletişim", [["kullanicilar", "Hesaplar ve eğitmenler", "user"], ["bildirimlerim", "Bildirimlerim", "bell"], ["bildirim", "Bildirim gönder", "bell"], ["giris", "Giriş ayarları", "lock"], ["talepler", "Online ders talepleri", "mail"], ["politika", "Politika sayfaları", "doc"], ["metinler", "Eğitmen sözleşmesi", "doc"], ["eposta", "E-posta", "mail"]]],
 ];
 
 function Admin() {
@@ -58,6 +59,7 @@ function Admin() {
                 <button key={k} aria-selected={tab === k} onClick={() => { setTab(k); window.scrollTo({ top: 0 }); }}><Icon n={ic} s={18} />{l}
                   {k === "randevular" && pending ? <span className="badge">{pending}</span> : null}
                   {k === "kullanicilar" && pendingUsers ? <span className="badge">{pendingUsers}</span> : null}
+                  {k === "rz_talep" && bk?.reqWait ? <span className="badge">{bk.reqWait}</span> : null}
                   {k === "rz_uyeler" && bk ? (() => { const n = (bk.members as any[]).filter((m) => m.status.k === "soon" || m.status.k === "late" || m.status.k === "done").length; return n ? <span className="badge">{n}</span> : null; })() : null}
                 </button>
               ))}
@@ -72,6 +74,19 @@ function Admin() {
           {tab === "rz_takvim" && bk && (<><h2 className="disp">Takvim</h2><p className="hint">Bir derse tıklayınca katılımcıları görür, üye ekler, yoklama alır ya da dersi kaldırırsınız. Boş saate tıklayarak ders eklersiniz. Kaldırılan derslerde kayıtlı üyelere ve hocaya e-posta gider.</p><AdminCalendar bk={bk} meId={d.me?.id ?? 0} /></>)}
           {tab === "rz_uyeler" && bk && (<><h2 className="disp">Üyeler</h2><p className="hint">Üye bilgileri, paketler, ödemeler, notlar ve ders geçmişi. "Dosya" ile üyenin tüm bilgilerini açar, güncellersiniz.</p><AdminMembers bk={bk} reload={() => { void loadBk(); void load(); }} flash={flash} /></>)}
           {tab === "rz_kural" && bk && (<><h2 className="disp">Paketler ve kurallar</h2><AdminRules bk={bk} reload={loadBk} flash={flash} /></>)}
+          {tab === "rz_talep" && (<><h2 className="disp">Eğitmen talepleri</h2><p className="hint">Eğitmenlerin izin ve yerine hoca talepleri. "Yerine hoca" onaylanınca ders seçilen hocaya geçer; hocaya ve derse kayıtlı üyelere e-posta gider.</p><AdminRequests onChanged={loadBk} /></>)}
+          {tab === "rz_gelisim" && (<>
+            <h2 className="disp">Gelişim tabloları</h2>
+            <p className="hint">Üyelerin ölçümleri. Üye sitede "Gelişimim" sekmesinde kendi grafiklerini görür. Ölçüm verileri sağlık verisi sayılabildiği için yalnızca açık rıza veren üyelere girilebilir; rızayı stüdyoda yazılı aldıysanız üyenin tablosundan işaretleyebilirsiniz.</p>
+            <SettingCard {...P} title="Ölçüm alanları" k="progress" data={d.settings.progress} fields={[{ f: "fields", label: "Ölçümler (her satıra bir ölçüm, birim parantez içinde)", type: "textarea", hint: "Örnek: Kilo (kg). Bir satırı silmek eski kayıtları silmez, yalnızca gizler." }, { f: "member_add", label: "Üye kendi ölçümünü girebilsin", type: "select", options: [{ v: "0", l: "Hayır, yalnız eğitmen ve yönetici" }, { v: "1", l: "Evet" }] }, { f: "intro", label: "Üyenin göreceği açıklama", type: "textarea" }]} />
+            <div className="n6-box"><h3>Üye seç</h3><ProgressPicker admin /></div>
+          </>)}
+          {tab === "bildirimlerim" && (<><h2 className="disp">Bildirimlerim</h2><p className="hint">Randevular, iptaller, girişler, talepler ve paket uyarıları.</p><NotifBox /></>)}
+          {tab === "giris" && (<>
+            <h2 className="disp">Giriş ayarları</h2>
+            <p className="hint">Üyeler ve eğitmenler e-posta ve şifreyle ya da Google hesaplarıyla girebilir. Google ile giriş için stüdyonun Google hesabında oluşturulan "OAuth istemci kimliği" buraya yazılır. Boş bırakılırsa Google düğmesi görünmez. Şifre sıfırlama kodları e-postayla gider (E-posta sekmesindeki kurulum gerekir).</p>
+            <SettingCard {...P} title="Google ile giriş" k="auth" data={d.settings.auth} fields={[{ f: "google_client_id", label: "Google OAuth istemci kimliği (…apps.googleusercontent.com)" }]} />
+          </>)}
           {tab === "sitemetin" && (<><h2 className="disp">Site metinleri</h2><p className="hint">Sitedeki başlıklar, alt başlıklar, açıklamalar, buton ve uyarı yazıları. Bir bölümü açıp metni değiştirin, en alttaki butonla kaydedin. Uyarı ve açıklama alanlarını boş bırakırsanız sitede görünmez. Slogan, Hakkımızda, kayan yazı ve iletişim bilgileri kendi sekmelerindedir.</p><CopyEditor stored={d.settings.copy} reload={load} flash={flash} /></>)}
 
           {tab === "genel" && (<>

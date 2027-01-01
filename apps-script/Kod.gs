@@ -23,6 +23,6 @@ function gonder() {
 
 function kur() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('gonder').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('gonder').timeBased().everyMinutes(1).create();
   gonder();
 }

@@ -6,9 +6,10 @@ import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, Icon, Msg, path, t } from "./ui";
 import { DAY_SHORT, fmtDate, isoAdd, lessonIcon, mondayOf, shortDate, todayIso } from "./studio";
+import { downloadIcs, FixedSlots, RateBox } from "./extras";
 
 export type BSess = { id: number; date: string; time: string; lesson_id: number; instructor_id: number; cap: number; lesson: string; dur: number; instructor: string; color: string | null; booked: number; past?: boolean };
-export type BSettings = { cancelHours: number; remindDays: number; lowLessons: number; calStart: number; calEnd: number; openDays: number };
+export type BSettings = { cancelHours: number; remindDays: number; lowLessons: number; calStart: number; calEnd: number; openDays: number; waitlist?: boolean; fixed?: boolean; rating?: boolean };
 type MsgT = { t: "ok" | "err"; s: string } | null;
 
 const DAYL = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
@@ -104,7 +105,18 @@ export function SessionModal({ id, role, onClose, onChanged }: { id: number; rol
                 </div>
               </>;
             }
-            if (s.booked >= s.cap) return <><p className="mut">Bu ders dolu. Boş yeri olan başka bir saate bakabilirsin.</p><div className="bk-fb"><button className="n6-btn ghost" onClick={onClose}>Kapat</button></div></>;
+            if (s.booked >= s.cap) {
+              const W = d.wait as { mine: boolean; count: number } | undefined;
+              if (!st?.waitlist || !W) return <><p className="mut">Bu ders dolu. Boş yeri olan başka bir saate bakabilirsin.</p><div className="bk-fb"><button className="n6-btn ghost" onClick={onClose}>Kapat</button></div></>;
+              return <>
+                <div className={`n6-note${W.mine ? " ok" : ""}`}>{W.mine ? `Bekleme listesindesin (${W.count} kişi). Yer açılınca sana e-posta ve bildirim gelir; ilk yer ayıran alır.` : `Bu ders dolu.${W.count ? ` Bekleme listesinde ${W.count} kişi var.` : ""} Listeye katılırsan yer açıldığında haber veririz.`}</div>
+                <Msg m={msg} />
+                <div className="bk-fb"><button className="n6-btn ghost" onClick={onClose}>Kapat</button>
+                  {W.mine ? <button className="n6-btn ghost" disabled={busy} onClick={() => run("waitLeave", { id: s.id }, "Bekleme listesinden çıktın.")}>Listeden çık</button>
+                    : <button className="n6-submit" style={{ padding: "0 22px" }} disabled={busy} onClick={() => run("waitJoin", { id: s.id }, "Bekleme listesine eklendin.")}><Icon n="bell" />Bekleme listesine katıl</button>}
+                </div>
+              </>;
+            }
             const okP = P && rem > 0 && s.date <= P.end_date && s.date >= P.start_date;
             return <>
               <div className="n6-note">{P ? <>{P.name} paketin: kalan <b>{rem}</b> ders · bitiş {fmtDate(P.end_date)}{okP ? " · bu randevu 1 ders düşer." : ""}</> : t("bk_nopkg")}</div>
@@ -373,7 +385,11 @@ export function MemberBookings() {
       <div className="bk-row" key={b.id}>
         <div className="t">{b.time}</div>
         <div className="m"><b>{b.lesson}</b><small>{fDL(b.date)} · <span style={{ color: insColor(b.color) }}>●</span> {b.instructor}</small></div>
-        <div className="n6-row" style={{ gap: 8 }}>{tag}{b.status === "ok" && !b.past && <button className="n6-btn sm ghost" onClick={() => setOpen(b.session_id)}>Yönet</button>}</div>
+        <div className="n6-row" style={{ gap: 8 }}>{tag}{b.fixed_id && !b.past && b.status === "ok" ? <Tag k="">Sabit</Tag> : null}
+          {b.status === "ok" && !b.past && <button className="n6-btn sm ghost" title="Telefonunun takvimine ekle" onClick={() => downloadIcs(b)}><Icon n="calendar" s={14} />Takvime ekle</button>}
+          {b.status === "ok" && !b.past && <button className="n6-btn sm ghost" onClick={() => setOpen(b.session_id)}>Yönet</button>}
+          {d.settings.rating && b.past && (b.status === "ok" || b.status === "came") && <RateBox b={b} onDone={load} />}
+        </div>
       </div>
     );
   };
@@ -388,6 +404,7 @@ export function MemberBookings() {
       {d.history?.length > 1 && (
         <section className="n6-box"><h3>Paket geçmişi</h3>{d.history.map((p: any) => <div className="bk-row" key={p.id}><div className="m"><b>{p.name}</b><small>{fmtDate(p.start_date)} – {fmtDate(p.end_date)} · {p.used}/{p.total} ders kullanıldı</small></div>{p.current ? <Tag k="g">Güncel</Tag> : null}</div>)}</section>
       )}
+      <FixedSlots lessons={d.lessons ?? []} instructors={d.instructors ?? []} onChanged={load} />
       {open && <SessionModal id={open} role="member" onClose={() => setOpen(null)} onChanged={load} />}
     </div>
   );
@@ -434,7 +451,7 @@ export function InsLessons({ role }: { role: string }) {
 /* Profil                                                               */
 /* ------------------------------------------------------------------ */
 export function ProfileForm({ user, onSaved }: { user: any; onSaved?: () => void }) {
-  const [f, setF] = useState({ name: user.name ?? "", phone: user.phone ?? "", password: "" });
+  const [f, setF] = useState({ name: user.name ?? "", phone: user.phone ?? "" });
   const [msg, setMsg] = useState<MsgT>(null);
   const [busy, setBusy] = useState(false);
   return (
@@ -442,7 +459,7 @@ export function ProfileForm({ user, onSaved }: { user: any; onSaved?: () => void
       e.preventDefault(); setBusy(true);
       const r = await api("updateProfile", f); setBusy(false);
       setMsg(r.ok ? { t: "ok", s: "Bilgilerin kaydedildi." } : { t: "err", s: r.error ?? "Kaydedilemedi" });
-      if (r.ok) { setF({ ...f, password: "" }); onSaved?.(); }
+      if (r.ok) onSaved?.();
     }}>
       <h3>Profil</h3>
       <div className="n6-two">
@@ -450,7 +467,6 @@ export function ProfileForm({ user, onSaved }: { user: any; onSaved?: () => void
         <label>Telefon<input className="n6-in" type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
       </div>
       <label>E-posta<input className="n6-in" value={user.email} disabled /></label>
-      <label>Yeni şifre (boş bırakırsan değişmez)<input className="n6-in" type="password" minLength={8} autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
       <Msg m={msg} />
       <div><button className="n6-btn" disabled={busy}>Kaydet</button></div>
     </form>

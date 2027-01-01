@@ -47,6 +47,8 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   },
   google: { place_id: "" },
   notify_email: { email: "" },
+  auth: { google_client_id: "" },
+  progress: { fields: "Kilo (kg)\nBel (cm)\nKalça (cm)\nGöğüs (cm)\nKol (cm)\nBacak (cm)\nYağ oranı (%)\nEsneklik – otur-uzan (cm)\nPlank (sn)", member_add: "0", intro: "Ölçümlerin eğitmenin tarafından düzenli olarak girilir; burada zaman içindeki değişimini görürsün." },
   texts: {
     kvkk:
       "6698 SAYILI KİŞİSEL VERİLERİN KORUNMASI KANUNU KAPSAMINDA AÇIK RIZA METNİ\n\nStudio No:6 Pilates (\"Stüdyo\") tarafından; ad soyad, e-posta, telefon, randevu ve ders bilgilerimin, üyelik ve randevu süreçlerinin yürütülmesi, tarafıma bilgilendirme ve bildirim gönderilmesi amacıyla işlenmesine ve bu amaçla sınırlı olarak e-posta altyapı hizmet sağlayıcılarına aktarılmasına açık rızam ile onay veriyorum. Rızamı dilediğim zaman Stüdyo'ya yazılı olarak başvurarak geri alabileceğimi biliyorum.",
@@ -57,7 +59,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   },
 };
 
-export const PUBLIC_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "texts", "copy"];
+export const PUBLIC_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "texts", "copy", "auth"];
 
 const esc = (v: string) => v.replace(/'/g, "''");
 export const SEED_SQL: string[] = [

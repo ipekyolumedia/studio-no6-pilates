@@ -6,6 +6,7 @@ export type Role = "member" | "instructor" | "admin";
 export type User = {
   id: number; email: string; name: string; phone: string | null; role: Role; active: number;
   credits: number; online_access: number; contract_at: string | null; created_at: string;
+  pw_set?: number; google?: number; olcum_riza_at?: string | null;
 };
 
 export function db(): D1Database {
@@ -154,7 +155,7 @@ export async function currentUser(d: D1Database, req: Request): Promise<User | n
   const t = tokenFrom(req);
   if (!t) return null;
   const u = await d.prepare(
-    `SELECT u.id, u.email, u.name, u.phone, u.role, u.active, u.credits, u.online_access, u.contract_at, u.created_at
+    `SELECT u.id, u.email, u.name, u.phone, u.role, u.active, u.credits, u.online_access, u.contract_at, u.created_at, u.pw_set, (u.google_sub IS NOT NULL) AS google, u.olcum_riza_at
      FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires > ?`,
   ).bind(t, Date.now()).first<User>();
   if (!u || !u.active) return null;
@@ -218,7 +219,7 @@ export async function adminIds(d: D1Database) {
 }
 
 // ---------- CORS (site is served from GitHub Pages, API from this Worker) ----------
-const ALLOWED_ORIGINS = ["https://ipekyolumedia.github.io"];
+const ALLOWED_ORIGINS = ["https://ipekyolumedia.github.io", "https://www.studiono6pilates.com", "https://studiono6pilates.com"];
 export function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get("origin") ?? "";
   const ok = ALLOWED_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);

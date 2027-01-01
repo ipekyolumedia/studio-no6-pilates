@@ -2,16 +2,21 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
-import { copyFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 // GitHub Pages için statik site: https://ipekyolumedia.github.io/studio-no6-pilates/
 // Üyelik, randevu ve panel verileri Cloudflare Worker API'sinden (VITE_API_BASE) gelir.
 const src = fileURLToPath(new URL("./src", import.meta.url));
 const out = fileURLToPath(new URL("./web-dist", import.meta.url));
+// public/CNAME varsa site kendi alan adında (ör. www.studiono6pilates.com) kökten yayınlanır.
+const cnameFile = fileURLToPath(new URL("./public/CNAME", import.meta.url));
+const domain = existsSync(cnameFile) ? readFileSync(cnameFile, "utf8").trim() : "";
+const base = domain ? "/" : "/studio-no6-pilates/";
+const siteUrl = domain ? `https://${domain}/` : "https://ipekyolumedia.github.io/studio-no6-pilates/";
 
 export default defineConfig({
   root: "web",
-  base: "/studio-no6-pilates/",
+  base,
   publicDir: fileURLToPath(new URL("./public", import.meta.url)),
   resolve: { alias: { "@": src } },
   define: {
@@ -26,10 +31,12 @@ export default defineConfig({
       autoCodeSplitting: true,
     }),
     react(),
+    { name: "site-url", transformIndexHtml: (html: string) => html.replaceAll("https://ipekyolumedia.github.io/studio-no6-pilates/", siteUrl) },
     {
       name: "pages-404",
       closeBundle() {
-        copyFileSync(fileURLToPath(new URL("./web/public-404.html", import.meta.url)), out + "/404.html");
+        const page = readFileSync(fileURLToPath(new URL("./web/public-404.html", import.meta.url)), "utf8").replace('var base = "/studio-no6-pilates/";', `var base = "${base}";`);
+        writeFileSync(out + "/404.html", page);
         writeFileSync(out + "/.nojekyll", "");
       },
     },

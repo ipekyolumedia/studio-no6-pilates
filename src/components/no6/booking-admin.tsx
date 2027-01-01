@@ -3,7 +3,8 @@
  * site metinleri ve e-posta gönderim ayarları.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, Icon, Msg } from "./ui";
+import { API, api, Icon, Msg } from "./ui";
+import { FixedSlots, InsStats, Progress } from "./extras";
 import { fmtDate, isoAdd, todayIso } from "./studio";
 import { fDL, insColor, PkgCard, SessionModal, Tag, TL, WeekGrid } from "./booking";
 import { COPY_GROUPS, COPY_DEFAULTS } from "../../lib/studio/copy";
@@ -296,6 +297,8 @@ function MemberFile({ id, bk, onClose, onChanged, onEdit, onPkg }: { id: number;
           <button className="n6-btn sm" disabled={!note.trim()}>Ekle</button>
         </form>
       </section>
+      <FixedSlots userId={m.id} lessons={bk.lessons} instructors={(bk.instructors as any[]).filter((i) => i.active)} onChanged={load} />
+      <section className="n6-box"><h3>Gelişim tablosu</h3><Progress userId={m.id} staff admin /></section>
       <section className="n6-box"><h3>Ders geçmişi</h3>
         <div className="n6-row" style={{ marginBottom: 10 }}>
           <div className="bk-chips">{[["all", "Tümü"], ["came", "Katıldı"], ["noshow", "Gelmedi"], ["cx", "İptal"], ["up", "Yaklaşan"]].map(([k, l]) => <button key={k} aria-pressed={fl.st === k} onClick={() => setFl({ ...fl, st: k })}>{l}</button>)}</div>
@@ -304,7 +307,7 @@ function MemberFile({ id, bk, onClose, onChanged, onEdit, onPkg }: { id: number;
           <input className="n6-in" type="date" style={{ minHeight: 38, width: "auto" }} value={fl.to} onChange={(e) => setFl({ ...fl, to: e.target.value })} aria-label="Bitiş" />
         </div>
         {rows.length ? rows.map((x: any) => (
-          <div className="bk-row" key={x.id}><div className="t">{x.time}</div><div className="m"><b>{x.lesson ?? "Silinmiş ders"}</b><small>{fDL(x.date)} · {x.instructor ?? "—"}{x.st === "cx" && x.cx_by ? ` · iptal eden: ${x.cx_by}${x.reason ? ` (${x.reason})` : ""}` : ""}</small></div><Tag k={stK[x.st]}>{stL[x.st]}</Tag></div>
+          <div className="bk-row" key={x.id}><div className="t">{x.time}</div><div className="m"><b>{x.lesson ?? "Silinmiş ders"}{x.rating ? <span style={{ color: "#c9953c", fontWeight: 400 }}> {"★".repeat(x.rating)}</span> : null}</b><small>{fDL(x.date)} · {x.instructor ?? "—"}{x.rating_text ? ` · "${x.rating_text}"` : ""}{x.st === "cx" && x.cx_by ? ` · iptal eden: ${x.cx_by}${x.reason ? ` (${x.reason})` : ""}` : ""}</small></div><Tag k={stK[x.st]}>{stL[x.st]}</Tag></div>
         )) : <p className="mut">Kayıt yok.</p>}
       </section>
       <Msg m={msg} />
@@ -317,6 +320,7 @@ function MemberFile({ id, bk, onClose, onChanged, onEdit, onPkg }: { id: number;
 /* ------------------------------------------------------------------ */
 export function AdminRules({ bk, reload, flash }: { bk: any; reload: () => void; flash: Flash }) {
   const [pk, setPk] = useState<any>(null);
+  const [is, setIs] = useState(0);
   const [rules, setRules] = useState<Record<string, string>>(bk.raw);
   const [meta, setMeta] = useState<Record<number, { dur: number; cap: number }>>(Object.fromEntries(bk.lessons.map((l: any) => [l.id, { dur: l.dur, cap: l.cap }])));
   const [imp, setImp] = useState({ weeks: "4", instructor_id: String(bk.instructors.find((i: any) => i.role === "instructor")?.id ?? bk.instructors[0]?.id ?? "") });
@@ -354,10 +358,12 @@ export function AdminRules({ bk, reload, flash }: { bk: any; reload: () => void;
         {bk.instructors.map((i: any) => (
           <div className="bk-row" key={i.id}>
             <span className="av" style={{ background: insColor(i.color, i.id), width: 30, height: 30, borderRadius: "50%", display: "inline-grid", placeItems: "center", color: "#fff", fontWeight: 700 }}>{i.name?.[0]}</span>
-            <div className="m"><b>{i.name}</b><small>{i.role === "admin" ? "Yönetici" : "Eğitmen"} · {i.email}{i.active ? "" : " · onay bekliyor"}</small></div>
+            <div className="m"><b>{i.name}{i.rating != null ? <span style={{ color: "#c9953c", fontWeight: 400, whiteSpace: "nowrap" }}> {String(i.rating).replace(".", ",")} ★ ({i.ratings})</span> : null}</b><small>{i.role === "admin" ? "Yönetici" : "Eğitmen"} · {i.email}{i.active ? "" : " · onay bekliyor"}</small></div>
+            {i.ratings ? <button className="n6-btn sm ghost" onClick={() => setIs(is === i.id ? 0 : i.id)}>Yorumlar</button> : null}
             <input type="color" aria-label={`${i.name} rengi`} defaultValue={insColor(i.color, i.id)} onChange={(e) => call("bkInstructorColor", { id: i.id, color: e.target.value }, "Renk kaydedildi")} style={{ width: 44, height: 36, border: 0, background: "none" }} />
           </div>
         ))}
+        {is ? <InsStats id={is} /> : null}
       </section>
 
       <form className="n6-box n6-form" onSubmit={async (e) => { e.preventDefault(); const r = await api("saveSetting", { key: "booking", value: rules }); if (r.ok) { flash("ok", "Kurallar kaydedildi"); reload(); } else flash("err", r.error ?? "Kaydedilemedi"); }}>
@@ -373,6 +379,13 @@ export function AdminRules({ bk, reload, flash }: { bk: any; reload: () => void;
           <label>Üyeler kaç gün ilerisini görsün<input className="n6-in" type="number" min={7} max={60} value={rules.open_days} onChange={(e) => setRules({ ...rules, open_days: e.target.value })} /></label>
         </div>
         <p className="hint" style={{ margin: 0 }}>Üye, iptal sınırından önce iptal ederse ders hakkı iade edilir; sonrasında edilmez. Yönetici ve eğitmenin yaptığı iptallerde hak her zaman iade edilir.</p>
+        <h3 style={{ marginBottom: 0 }}>Özellikler ve giriş bildirimleri</h3>
+        <div className="n6-two">
+          {([["waitlist", "Bekleme listesi (dolu derste yer açılınca haber ver)"], ["fixed", "Haftalık sabit rezervasyon"], ["rating", "Ders değerlendirme (ders sonrası puan)"], ["login_mail_self", "Her girişte kullanıcıya e-posta gönder"], ["login_mail_admin", "Üye ve eğitmen girişlerinde yöneticilere e-posta gönder"]] as [string, string][]).map(([k, l]) => (
+            <label key={k} className="n6-chk"><input type="checkbox" checked={rules[k] !== "0"} onChange={(e) => setRules({ ...rules, [k]: e.target.checked ? "1" : "0" })} /><span>{l}</span></label>
+          ))}
+        </div>
+        <p className="hint" style={{ margin: 0 }}>Giriş bildirimi e-posta kapalıyken de sitedeki bildirim kutusuna düşer.</p>
         <div><button className="n6-btn">Kuralları kaydet</button></div>
       </form>
 
@@ -452,7 +465,7 @@ export function MailSetup({ flash }: { flash: Flash }) {
           <li><a className="n6-link" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> adresinde stüdyonun Google hesabıyla yeni proje açın.</li>
           <li>Aşağıdaki kodu kopyalayıp editördeki her şeyin yerine yapıştırın ve kaydedin.</li>
           <li>Üstteki fonksiyon listesinden <b>kur</b>'u seçip <b>Çalıştır</b>'a basın, istenen izinleri verin.</li>
-          <li>Bu kadar. E-postalar 5 dakikada bir gönderilir (Gmail günde 100 alıcıya kadar izin verir).</li>
+          <li>Bu kadar. E-postalar dakikada bir gönderilir; şifre sıfırlama kodları da en geç 1 dakikada ulaşır (Google Workspace günde 1.500, kişisel Gmail 100 alıcıya izin verir).</li>
         </ol>
         <div className="n6-row" style={{ marginBottom: 8 }}>
           <button className="n6-btn sm" onClick={() => copy(scriptCode(d.token), "Kod")}><Icon n="doc" s={14} />Kodu kopyala</button>
@@ -465,7 +478,7 @@ export function MailSetup({ flash }: { flash: Flash }) {
 }
 
 function scriptCode(token: string) {
-  return `const API = 'https://studio-no6-api.berkakoglu.com/api/mailq';
+  return `const API = '${(API || (typeof window !== "undefined" ? window.location.origin : "")).replace(/\/$/, "")}/api/mailq';
 const ANAHTAR = '${token}';
 const GONDEREN_ADI = 'Studio No:6 Pilates';
 
@@ -485,7 +498,7 @@ function gonder() {
 
 function kur() {
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('gonder').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('gonder').timeBased().everyMinutes(1).create();
   gonder();
 }`;
 }

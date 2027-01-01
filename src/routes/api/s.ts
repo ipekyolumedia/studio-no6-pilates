@@ -4,6 +4,7 @@ import {
   notify, publicData, queryAll, safeJson, sendMail, setSetting, studioEmail, timingSafeEqual, tokenFrom, type User,
 } from "../../lib/studio/core.server";
 import { bookingAction } from "../../lib/studio/booking.server";
+import { extraAction, loginNotice } from "../../lib/studio/extra.server";
 import { bindings } from "../../lib/bindings.server";
 
 type Body = Record<string, any>;
@@ -25,7 +26,7 @@ const TABLES: Record<string, string[]> = {
   schedule: ["day", "time", "lesson", "instructor", "sort"],
   policies: ["slug", "title", "body", "footer", "sort"],
 };
-const SETTING_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "google", "notify_email", "texts", "copy", "booking"];
+const SETTING_KEYS = ["marquee", "hero", "about", "online", "schedule", "contact", "google", "notify_email", "texts", "copy", "booking", "progress", "auth"];
 const ROLE_TR: Record<string, string> = { member: "Üye", instructor: "Eğitmen", admin: "Yönetici" };
 const STATUS_TR: Record<string, string> = { pending: "Onay bekliyor", approved: "Onaylandı", cancelled: "İptal edildi" };
 
@@ -106,6 +107,7 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
       if (!u.active) return fail(u.role === "instructor" ? "Eğitmen hesabınız yönetici onayı bekliyor" : "Hesabınız pasif durumda");
       if (b.staff && u.role === "member") return fail("Bu giriş yönetici ve eğitmenler içindir; üye girişini kullanın");
       const sess = await createSession(d, u.id);
+      await loginNotice(d, u.id, req, "E-posta ve şifre ile");
       return ok({ role: u.role, token: sess.token }, { "Set-Cookie": sess.cookie });
     }
 
@@ -339,6 +341,8 @@ async function handle(action: string, b: Body, me: User | null, req: Request, d:
     }
 
     default: {
+      const x = await extraAction(action, b, me, d, req);
+      if (x) return x;
       const r = await bookingAction(action, b, me, d);
       if (r) return r;
       return fail("Bilinmeyen işlem", 404);
