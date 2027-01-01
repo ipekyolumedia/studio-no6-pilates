@@ -4,6 +4,7 @@
  * Üye, aktif paketinden 1 ders hakkı kullanarak seansta yer ayırır.
  */
 import type { D1Database } from "@cloudflare/workers-types";
+import { runFixed } from "./extra.server";
 import { adminIds, getSettings, hashPassword, mailLayout, notify, queryAll, safeJson, sendMail, setSetting, studioEmail, type User } from "./core.server";
 
 type Body = Record<string, any>;
@@ -12,8 +13,8 @@ const fail = (msg: string, status = 400) => Response.json({ ok: false, error: ms
 const str = (v: unknown, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const int = (v: unknown, fb = 0) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : fb);
 const num = (v: unknown, fb = 0) => (Number.isFinite(Number(v)) ? Number(v) : fb);
-const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
-const isTime = (s: string) => /^\d{2}:\d{2}$/.test(s);
+export const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+export const isTime = (s: string) => /^\d{2}:\d{2}$/.test(s);
 const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
 export const PAY_METHODS: Record<string, string> = { cash: "Nakit", card: "Kredi kartı", transfer: "Havale / EFT", other: "Diğer" };
@@ -21,17 +22,17 @@ export const PAY_METHODS: Record<string, string> = { cash: "Nakit", card: "Kredi
 // ---------- zaman (İstanbul) ----------
 export const todayTR = () => new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
 export const addDays = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
-const startMs = (s: { date: string; time: string }) => Date.parse(`${s.date}T${s.time}:00+03:00`);
-const isPast = (s: { date: string; time: string }) => startMs(s) <= Date.now();
-const hoursLeft = (s: { date: string; time: string }) => (startMs(s) - Date.now()) / 3600000;
-const trDate = (iso: string) => iso.split("-").reverse().join(".");
-const DAYS = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
-const dayName = (iso: string) => DAYS[new Date(`${iso}T12:00:00Z`).getUTCDay()];
-const fDL = (iso: string) => `${trDate(iso)} ${dayName(iso)}`;
+export const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
+export const startMs = (s: { date: string; time: string }) => Date.parse(`${s.date}T${s.time}:00+03:00`);
+export const isPast = (s: { date: string; time: string }) => startMs(s) <= Date.now();
+export const hoursLeft = (s: { date: string; time: string }) => (startMs(s) - Date.now()) / 3600000;
+export const trDate = (iso: string) => iso.split("-").reverse().join(".");
+export const DAYS = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+export const dayName = (iso: string) => DAYS[new Date(`${iso}T12:00:00Z`).getUTCDay()];
+export const fDL = (iso: string) => `${trDate(iso)} ${dayName(iso)}`;
 
 // ---------- ayarlar ----------
-export const BOOKING_DEFAULTS = { cancel_hours: "12", remind_days: "5", low_lessons: "2", cal_start: "7", cal_end: "22", open_days: "21" };
+export const BOOKING_DEFAULTS = { cancel_hours: "12", remind_days: "5", low_lessons: "2", cal_start: "7", cal_end: "22", open_days: "21", login_mail_self: "1", login_mail_admin: "1", waitlist: "1", fixed: "1", rating: "1" };
 export async function bookingSettings(d: D1Database) {
   const s = await getSettings(d);
   const b = { ...BOOKING_DEFAULTS, ...(s.booking ?? {}) } as Record<string, string>;
@@ -42,6 +43,11 @@ export async function bookingSettings(d: D1Database) {
     calStart: Math.min(12, Math.max(5, int(b.cal_start, 7))),
     calEnd: Math.min(24, Math.max(13, int(b.cal_end, 22))),
     openDays: Math.min(60, Math.max(7, int(b.open_days, 21))),
+    loginMailSelf: b.login_mail_self !== "0",
+    loginMailAdmin: b.login_mail_admin !== "0",
+    waitlist: b.waitlist !== "0",
+    fixed: b.fixed !== "0",
+    rating: b.rating !== "0",
   };
 }
 type BS = Awaited<ReturnType<typeof bookingSettings>>;
@@ -61,7 +67,7 @@ async function currentPkg(d: D1Database, uid: number) {
 }
 
 // ---------- bildirim: kişi(ler) + tüm yöneticiler + stüdyo e-postası, hepsine e-posta ----------
-async function tell(d: D1Database, ids: (number | null | undefined)[], title: string, body: string) {
+export async function tell(d: D1Database, ids: (number | null | undefined)[], title: string, body: string) {
   const admins = await adminIds(d);
   await notify(d, [...(ids.filter(Boolean) as number[]), ...admins], title, body, true);
   const se = await studioEmail(d);
@@ -101,8 +107,8 @@ export async function runReminders(d: D1Database, onlyUser?: number) {
 const SESS_SQL = `SELECT cs.id, cs.date, cs.time, cs.lesson_id, cs.instructor_id, COALESCE(cs.cap, lc.cap) AS cap, lc.name AS lesson, lc.dur, u.name AS instructor, u.color,
   (SELECT COUNT(*) FROM bookings b WHERE b.session_id = cs.id AND b.status != 'cx') AS booked
   FROM class_sessions cs JOIN lesson_categories lc ON lc.id = cs.lesson_id JOIN users u ON u.id = cs.instructor_id`;
-type Sess = { id: number; date: string; time: string; lesson_id: number; instructor_id: number; cap: number; lesson: string; dur: number; instructor: string; color: string | null; booked: number };
-async function getSess(d: D1Database, id: number) {
+export type Sess = { id: number; date: string; time: string; lesson_id: number; instructor_id: number; cap: number; lesson: string; dur: number; instructor: string; color: string | null; booked: number };
+export async function getSess(d: D1Database, id: number) {
   return d.prepare(`${SESS_SQL} WHERE cs.id = ?`).bind(id).first<Sess>();
 }
 
@@ -111,7 +117,7 @@ async function instructorsList(d: D1Database) {
 }
 
 // ---------- eylemler ----------
-async function doBook(d: D1Database, me: User, sid: number, mid: number, byAdmin: boolean) {
+export async function doBook(d: D1Database, me: User, sid: number, mid: number, byAdmin: boolean, fixedId: number | null = null) {
   const s = await getSess(d, sid);
   if (!s) return fail("Ders bulunamadı");
   if (isPast(s)) return fail("Bu ders başladı");
@@ -130,14 +136,15 @@ async function doBook(d: D1Database, me: User, sid: number, mid: number, byAdmin
     if (!byAdmin) return fail(!P ? "Aktif paketin yok. Paket tanımlanınca randevu alabilirsin." : st.rem <= 0 ? "Ders hakkın kalmadı." : `Bu ders paketinin tarih aralığı dışında (bitiş ${trDate(P.end_date)}).`);
     paid = 0;
   }
-  const r = await d.prepare("INSERT INTO bookings (session_id, user_id, status, paid, package_id) VALUES (?, ?, 'ok', ?, ?)").bind(sid, mid, paid, paid && P ? P.id : null).run();
+  const r = await d.prepare("INSERT INTO bookings (session_id, user_id, status, paid, package_id, fixed_id) VALUES (?, ?, 'ok', ?, ?, ?)").bind(sid, mid, paid, paid && P ? P.id : null, fixedId).run();
+  await d.prepare("DELETE FROM waits WHERE session_id = ? AND user_id = ?").bind(sid, mid).run();
   if (paid && P) await d.prepare("UPDATE member_packages SET used = used + 1 WHERE id = ?").bind(P.id).run();
-  await tell(d, [mid, s.instructor_id], "Yeni randevu", `${M.name} · ${s.lesson} — ${fDL(s.date)} ${s.time} · ${s.instructor}${byAdmin ? " · Ekleyen: " + me.name : ""}${paid ? "" : " · Paket dışı"}`);
+  await tell(d, [mid, s.instructor_id], fixedId ? "Sabit rezervasyon: yerin ayrıldı" : "Yeni randevu", `${M.name} · ${s.lesson} — ${fDL(s.date)} ${s.time} · ${s.instructor}${byAdmin ? " · Ekleyen: " + me.name : ""}${fixedId ? " · Haftalık sabit rezervasyon" : ""}${paid ? "" : " · Paket dışı"}`);
   await runReminders(d, mid);
   return ok({ id: Number(r.meta.last_row_id), paid: !!paid });
 }
 
-async function doCancel(d: D1Database, me: User, bid: number, reason: string, silent = false) {
+export async function doCancel(d: D1Database, me: User, bid: number, reason: string, silent = false) {
   const b = await d.prepare("SELECT * FROM bookings WHERE id = ?").bind(bid).first<any>();
   if (!b || b.status === "cx") return fail("Randevu bulunamadı");
   const s = await getSess(d, b.session_id);
@@ -153,16 +160,25 @@ async function doCancel(d: D1Database, me: User, bid: number, reason: string, si
   const M = await d.prepare("SELECT name FROM users WHERE id = ?").bind(b.user_id).first<{ name: string }>();
   await tell(d, [b.user_id, s.instructor_id], "Randevu iptal edildi",
     `${M?.name ?? "Üye"} · ${s.lesson} — ${fDL(s.date)} ${s.time} · ${s.instructor} · İptal eden: ${me.name}${reason ? " · " + reason : ""}${refund ? " · Ders hakkı iade edildi" : b.paid ? ` · ${bs.cancelHours} saatten az kaldığı için iade yok` : ""}`);
+  if (!silent && !isPast(s)) await notifyWaiters(d, s);
   if (silent) return null;
   return ok({ refund });
 }
 
-function ownsSession(me: User, s: Sess) {
+/** Dolu derste yer açılınca bekleme listesindekilere haber ver (ilk gelen yerini alır). */
+async function notifyWaiters(d: D1Database, s: Sess) {
+  const W = await queryAll<{ id: number; user_id: number }>(d, "SELECT id, user_id FROM waits WHERE session_id = ? AND notified = 0 ORDER BY id", s.id);
+  if (!W.length) return;
+  await notify(d, W.map((w) => w.user_id), "Bekleme listesi: yer açıldı", `${s.lesson} — ${fDL(s.date)} ${s.time} · ${s.instructor}. İlk yer ayıran alır; hemen randevu sayfasından yerini ayırabilirsin.`, true);
+  await d.prepare("UPDATE waits SET notified = 1 WHERE session_id = ?").bind(s.id).run();
+}
+
+export function ownsSession(me: User, s: Sess) {
   return me.role === "admin" || (me.role === "instructor" && s.instructor_id === me.id);
 }
 
 async function memberStats(d: D1Database, uid: number, bs: BS) {
-  const L = await queryAll<any>(d, `SELECT b.id, b.status, b.paid, b.created_at, b.cx_at, b.cx_by, b.reason, cs.id AS session_id, cs.date, cs.time, cs.instructor_id, lc.name AS lesson, u.name AS instructor
+  const L = await queryAll<any>(d, `SELECT b.id, b.status, b.paid, b.created_at, b.cx_at, b.cx_by, b.reason, b.rating, b.rating_text, cs.id AS session_id, cs.date, cs.time, cs.instructor_id, lc.name AS lesson, u.name AS instructor
     FROM bookings b JOIN class_sessions cs ON cs.id = b.session_id LEFT JOIN lesson_categories lc ON lc.id = cs.lesson_id LEFT JOIN users u ON u.id = cs.instructor_id
     WHERE b.user_id = ? ORDER BY cs.date DESC, cs.time DESC`, uid);
   const rows = L.map((x) => ({ ...x, st: x.status === "cx" ? "cx" : x.status === "noshow" ? "noshow" : x.status === "came" || isPast(x) ? "came" : "up" }));
@@ -190,14 +206,16 @@ export async function bookingAction(action: string, b: Body, me: User | null, d:
       const scope = int(b.instructor);
       const sessions = await queryAll<Sess>(d, `${SESS_SQL} WHERE cs.date BETWEEN ? AND ? AND u.active = 1 ${scope ? "AND cs.instructor_id = ?" : ""} ORDER BY cs.date, cs.time, u.name`, from, to, ...(scope ? [scope] : []));
       let mine: Record<number, number> = {};
+      let waits: number[] = [];
       let pkg: any = null;
       if (me) {
         const mb = await queryAll<{ id: number; session_id: number }>(d, `SELECT b.id, b.session_id FROM bookings b JOIN class_sessions cs ON cs.id = b.session_id WHERE b.user_id = ? AND b.status != 'cx' AND cs.date BETWEEN ? AND ?`, me.id, from, to);
         mine = Object.fromEntries(mb.map((x) => [x.session_id, x.id]));
+        waits = (await queryAll<{ session_id: number }>(d, "SELECT session_id FROM waits WHERE user_id = ?", me.id)).map((x) => x.session_id);
         if (me.role === "member") { const P = await currentPkg(d, me.id); pkg = P ? { ...P, status: pkgStatus(P, bs) } : null; }
       }
       const instructors = (await instructorsList(d)).map((i) => ({ id: i.id, name: i.name, color: i.color }));
-      return ok({ sessions, mine, pkg, instructors, settings: bs, today: todayTR() });
+      return ok({ sessions, mine, waits, pkg, instructors, settings: bs, today: todayTR() });
     }
 
     case "sessionDetail": {
@@ -208,6 +226,7 @@ export async function bookingAction(action: string, b: Body, me: User | null, d:
       if (me) {
         const mine = await d.prepare("SELECT id, status, paid FROM bookings WHERE session_id = ? AND user_id = ? AND status != 'cx'").bind(s.id, me.id).first();
         out.mine = mine ?? null;
+        out.wait = { mine: !!(await d.prepare("SELECT id FROM waits WHERE session_id = ? AND user_id = ?").bind(s.id, me.id).first()), count: (await d.prepare("SELECT COUNT(*) AS n FROM waits WHERE session_id = ?").bind(s.id).first<{ n: number }>())?.n ?? 0 };
         if (me.role === "member") { const P = await currentPkg(d, me.id); out.pkg = P ? { ...P, status: pkgStatus(P, bs) } : null; }
         if (ownsSession(me, s)) {
           out.participants = await queryAll(d, `SELECT b.id, b.status, b.paid, u.id AS user_id, u.name, u.phone, u.email FROM bookings b JOIN users u ON u.id = b.user_id WHERE b.session_id = ? AND b.status != 'cx' ORDER BY b.id`, s.id);
@@ -278,6 +297,7 @@ export async function bookingAction(action: string, b: Body, me: User | null, d:
       const L = await queryAll<{ id: number }>(d, "SELECT id FROM bookings WHERE session_id = ? AND status != 'cx'", s.id);
       for (const x of L) await doCancel(d, me, x.id, "Ders kaldırıldı", true);
       await d.prepare("DELETE FROM class_sessions WHERE id = ?").bind(s.id).run();
+      await d.prepare("DELETE FROM waits WHERE session_id = ?").bind(s.id).run();
       await tell(d, [s.instructor_id], "Ders kaldırıldı", `${s.instructor} · ${s.lesson} — ${fDL(s.date)} ${s.time} · Kaldıran: ${me.name}${L.length ? ` · ${L.length} üyeye bildirildi` : ""}`);
       return ok({ cancelled: L.length });
     }
@@ -285,23 +305,25 @@ export async function bookingAction(action: string, b: Body, me: User | null, d:
     case "myBookings": {
       if (!me) return fail("Giriş yapın", 401);
       await runReminders(d);
+      if (me.role === "member") await runFixed(d, me.id); else await runFixed(d);
       const bs = await bookingSettings(d);
       const P = await currentPkg(d, me.id);
-      const L = await queryAll<any>(d, `SELECT b.id, b.status, b.paid, cs.id AS session_id, cs.date, cs.time, lc.name AS lesson, lc.dur, u.name AS instructor, u.color
+      const L = await queryAll<any>(d, `SELECT b.id, b.status, b.paid, b.rating, b.rating_text, b.fixed_id, cs.id AS session_id, cs.date, cs.time, lc.name AS lesson, lc.dur, u.name AS instructor, u.color
         FROM bookings b JOIN class_sessions cs ON cs.id = b.session_id LEFT JOIN lesson_categories lc ON lc.id = cs.lesson_id LEFT JOIN users u ON u.id = cs.instructor_id
         WHERE b.user_id = ? ORDER BY cs.date DESC, cs.time DESC LIMIT 200`, me.id);
       const withPast = L.map((x) => ({ ...x, past: isPast(x), hoursLeft: hoursLeft(x) }));
       const history = await queryAll(d, "SELECT * FROM member_packages WHERE user_id = ? ORDER BY id DESC LIMIT 20", me.id);
-      return ok({ pkg: P ? { ...P, status: pkgStatus(P, bs) } : null, bookings: withPast, history, settings: bs });
+      const lessons = await queryAll(d, "SELECT id, name FROM lesson_categories ORDER BY sort, id");
+      const instructors = (await instructorsList(d)).map((i) => ({ id: i.id, name: i.name }));
+      return ok({ pkg: P ? { ...P, status: pkgStatus(P, bs) } : null, bookings: withPast, history, settings: bs, lessons, instructors });
     }
 
     case "updateProfile": {
       if (!me) return fail("Giriş yapın", 401);
-      const name = str(b.name, 80), phone = str(b.phone, 30), pw = String(b.password ?? "");
+      // Şifre değişikliği ayrı: "changePassword" (mevcut şifre sorulur).
+      const name = str(b.name, 80), phone = str(b.phone, 30);
       if (!name) return fail("Ad soyad girin");
-      if (pw && pw.length < 8) return fail("Şifre en az 8 karakter olmalı");
       await d.prepare("UPDATE users SET name = ?, phone = ? WHERE id = ?").bind(name, phone, me.id).run();
-      if (pw) { const { hash, salt } = await hashPassword(pw); await d.prepare("UPDATE users SET pass = ?, salt = ? WHERE id = ?").bind(hash, salt, me.id).run(); }
       return ok();
     }
 
@@ -328,6 +350,7 @@ export async function bookingAction(action: string, b: Body, me: User | null, d:
   switch (action) {
     case "bkAdmin": {
       await runReminders(d);
+      await runFixed(d);
       const t = todayTR();
       const mon = addDays(t, -((new Date(`${t}T12:00:00Z`).getUTCDay() + 6) % 7));
       const near = await queryAll<Sess>(d, `${SESS_SQL} WHERE cs.date BETWEEN ? AND ? ORDER BY cs.date, cs.time`, addDays(t, -7), addDays(mon, 13));
@@ -340,10 +363,14 @@ export async function bookingAction(action: string, b: Body, me: User | null, d:
       const mem = members.map((m) => ({ ...m, status: pkgStatus(m.pkg_id ? ({ ...m, id: m.pkg_id } as any) : null, bs) }));
       const packages = await queryAll(d, "SELECT * FROM packages ORDER BY sort, id");
       const lessons = await queryAll(d, "SELECT id, name, dur, cap, image FROM lesson_categories ORDER BY sort, id");
-      const instructors = await queryAll(d, "SELECT id, name, email, phone, color, role, active FROM users WHERE role IN ('instructor','admin') ORDER BY role DESC, name");
+      const instructors = await queryAll(d, `SELECT u.id, u.name, u.email, u.phone, u.color, u.role, u.active,
+          (SELECT ROUND(AVG(b.rating), 1) FROM bookings b JOIN class_sessions cs ON cs.id = b.session_id WHERE cs.instructor_id = u.id AND b.rating IS NOT NULL) AS rating,
+          (SELECT COUNT(b.rating) FROM bookings b JOIN class_sessions cs ON cs.id = b.session_id WHERE cs.instructor_id = u.id AND b.rating IS NOT NULL) AS ratings
+        FROM users u WHERE u.role IN ('instructor','admin') ORDER BY u.role DESC, u.name`);
       const notifs = await queryAll(d, "SELECT title, body, created_at FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT 8", me.id);
       const s = await getSettings(d);
-      return ok({ sessions: near.map((x) => ({ ...x, past: isPast(x) })), members: mem, packages, lessons, instructors, notifs, settings: bs, raw: { ...BOOKING_DEFAULTS, ...(s.booking ?? {}) }, today: t, methods: PAY_METHODS });
+      const reqWait = (await d.prepare("SELECT COUNT(*) AS n FROM staff_requests WHERE status = 'wait'").first<{ n: number }>())?.n ?? 0;
+      return ok({ reqWait, sessions: near.map((x) => ({ ...x, past: isPast(x) })), members: mem, packages, lessons, instructors, notifs, settings: bs, raw: { ...BOOKING_DEFAULTS, ...(s.booking ?? {}) }, today: t, methods: PAY_METHODS });
     }
 
     case "bkMemberFile": {

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { path, media, fetchSite, api, Header, Icon, Marquee, Modal, Msg, siteHead, type IconName, type SiteData } from "@/components/no6/ui";
 import { Packages, WeekSchedule } from "@/components/no6/studio";
 import { InsLessons, MemberBookings, ProfileForm, WeekGrid } from "@/components/no6/booking";
+import { InsRequests, InsStats, NotifBox, PasswordForm, Progress, ProgressPicker } from "@/components/no6/extras";
 
 export const Route = createFileRoute("/hesabim")({
   loader: () => fetchSite(),
@@ -19,6 +20,7 @@ function Account() {
   const [msg, setMsg] = useState<{ t: "ok" | "err"; s: string } | null>(null);
   const [agree, setAgree] = useState(false);
   const [showC, setShowC] = useState(false);
+  const [unreadN, setUnreadN] = useState<number | null>(null);
   const load = useCallback(async () => {
     const r = await api("myData");
     if (!r.ok) { window.location.href = path("/giris?r=/hesabim"); return; }
@@ -30,13 +32,12 @@ function Account() {
   if (!data) return (<div className="n6"><Marquee m={s.marquee} /><Header solid /><div className="wrap" style={{ padding: 60 }}>Yükleniyor</div></div>);
   const u = data.user;
   const isIns = u.role === "instructor";
-  const unread = (data.notifications as any[]).filter((n) => !n.read).length;
+  const unread = unreadN ?? (data.notifications as any[]).filter((n) => !n.read).length;
   const tabs: [string, string, IconName, number?][] = isIns
-    ? [["takvim", "Takvim", "calendar"], ["dersler", "Derslerim", "check"], ["icerik", "Ders içerikleri", "layers"], ["program", "Ders programı", "clock"], ["online", "Online içerik", "video"], ["bildirim", "Bildirimler", "bell", unread], ["sozlesme", "Sözleşmem", "doc"], ["profil", "Profil", "user"]]
-    : [["randevu", "Randevularım", "calendar"], ["program", "Ders programı", "clock"], ["bildirim", "Bildirimler", "bell", unread], ...(data.online ? [["online", "Online içerik", "video"] as [string, string, IconName]] : []), ["profil", "Profil", "user"]];
+    ? [["takvim", "Takvim", "calendar"], ["dersler", "Derslerim", "check"], ["talep", "İzin ve talepler", "doc"], ["puan", "Değerlendirmelerim", "star"], ["gelisim", "Üye gelişimi", "heart"], ["icerik", "Ders içerikleri", "layers"], ["program", "Ders programı", "clock"], ["online", "Online içerik", "video"], ["bildirim", "Bildirimler", "bell", unread], ["sozlesme", "Sözleşmem", "doc"], ["profil", "Profil", "user"]]
+    : [["randevu", "Randevularım", "calendar"], ["gelisim", "Gelişimim", "heart"], ["program", "Ders programı", "clock"], ["bildirim", "Bildirimler", "bell", unread], ...(data.online ? [["online", "Online içerik", "video"] as [string, string, IconName]] : []), ["profil", "Profil", "user"]];
 
   const logout = async () => { await api("logout"); window.location.href = path("/"); };
-  const readAll = async () => { await api("markRead"); void load(); };
   const accept = async () => {
     const r = await api("acceptContract", { contract: agree });
     setMsg(r.ok ? { t: "ok", s: "Sözleşme onaylandı." } : { t: "err", s: r.error ?? "Onaylanamadı" });
@@ -50,7 +51,7 @@ function Account() {
       <div className="n6-dash">
         <aside className="n6-side">
           <div style={{ padding: "6px 12px 14px", color: "#fff" }}><b>{u.name}</b><br /><small style={{ color: "rgba(255,255,255,.55)" }}>{isIns ? "Eğitmen" : "Üye"} · {u.email}</small></div>
-          {tabs.map(([k, l, ic, b]) => (<button key={k} aria-selected={tab === k} onClick={() => { setTab(k); setMsg(null); if (k === "bildirim") void readAll(); }}><Icon n={ic} s={18} />{l}{b ? <span className="badge">{b}</span> : null}</button>))}
+          {tabs.map(([k, l, ic, b]) => (<button key={k} aria-selected={tab === k} onClick={() => { setTab(k); setMsg(null); }}><Icon n={ic} s={18} />{l}{b ? <span className="badge">{b}</span> : null}</button>))}
           <button onClick={logout}><Icon n="logout" s={18} />Çıkış yap</button>
         </aside>
         <main className="n6-main">
@@ -80,7 +81,12 @@ function Account() {
             <InsLessons role="instructor" />
           </>)}
 
-          {tab === "profil" && (<><h2 className="disp">Profil</h2><ProfileForm user={u} onSaved={load} /></>)}
+          {tab === "profil" && (<><h2 className="disp">Profil</h2><ProfileForm user={u} onSaved={load} /><div style={{ height: 16 }} /><PasswordForm user={u} /></>)}
+
+          {tab === "gelisim" && !isIns && (<><h2 className="disp">Gelişimim</h2><Progress /></>)}
+          {tab === "gelisim" && isIns && (<><h2 className="disp">Üye gelişimi</h2><p className="hint">Derslerine kayıtlı üyelerin ölçümlerini buradan girersin. Ölçüm girilebilmesi için üyenin açık rıza vermiş olması gerekir.</p><ProgressPicker /></>)}
+          {tab === "talep" && (<><h2 className="disp">İzin ve talepler</h2><p className="hint">İzin günlerini ya da bir dersine yerine hoca talebini yöneticiye iletirsin; sonuç e-posta ve bildirimle gelir.</p><InsRequests /></>)}
+          {tab === "puan" && (<><h2 className="disp">Değerlendirmelerim</h2><p className="hint">Üyelerin ders sonrası verdiği puanlar ve yorumlar.</p><InsStats /></>)}
 
           {tab === "icerik" && (<><h2 className="disp">Ders içerikleri</h2><p className="hint">Stüdyonun ders paketleri ve açıklamaları.</p><Packages site={site} title={false} /></>)}
 
@@ -98,10 +104,8 @@ function Account() {
 
           {tab === "bildirim" && (<>
             <h2 className="disp">Bildirimler</h2>
-            <p className="hint">Ders iptalleri, onaylar ve stüdyo duyuruları.</p>
-            {data.notifications.length ? data.notifications.map((n: any) => (
-              <div key={n.id} className={`n6-notif${n.read ? "" : " unread"}`}><b>{n.title}</b><div style={{ lineHeight: 1.55 }}>{n.body}</div><small>{new Date(n.created_at + "Z").toLocaleString("tr-TR")}</small></div>
-            )) : <p style={{ color: "var(--muted)" }}>Bildiriminiz yok.</p>}
+            <p className="hint">Randevular, iptaller, girişler ve stüdyo duyuruları. Okunmamış bildirime dokununca okundu sayılır.</p>
+            <NotifBox onCount={setUnreadN} />
           </>)}
 
           {tab === "sozlesme" && (<>
