@@ -219,7 +219,7 @@ export async function adminIds(d: D1Database) {
 }
 
 // ---------- CORS (site is served from GitHub Pages, API from this Worker) ----------
-const ALLOWED_ORIGINS = ["https://ipekyolumedia.github.io", "https://www.studiono6pilates.com", "https://studiono6pilates.com"];
+const ALLOWED_ORIGINS = ["https://ipekyolumedia.github.io", "https://www.studiono6pilates.com", "https://studiono6pilates.com", "http://www.studiono6pilates.com", "http://studiono6pilates.com"];
 export function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get("origin") ?? "";
   const ok = ALLOWED_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
