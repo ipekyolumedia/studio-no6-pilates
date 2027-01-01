@@ -1008,7 +1008,9 @@ form.bk-md{display:grid;gap:12px}
 @media(max-width:860px){.ex-req{grid-template-columns:1fr}}
 .ex-code{font-size:22px;letter-spacing:.35em;text-align:center;max-width:220px}
 .ex-google{display:grid;gap:8px;justify-items:center}
-.ex-gbtn{width:100%;justify-content:center;gap:10px}
+.ex-google{width:100%}
+.ex-gbtn{width:100%;margin:0;box-sizing:border-box;justify-content:center;gap:10px}
 .ex-gbox{min-height:0;width:100%;display:flex;justify-content:center}
 .ex-or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;margin:16px 0 12px}
 .ex-or:before,.ex-or:after{content:"";flex:1;height:1px;background:var(--bd, #eadfd8)}
+.ex-fx .n6-in{min-height:46px;padding-top:0;padding-bottom:0}

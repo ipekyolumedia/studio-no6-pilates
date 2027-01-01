@@ -358,7 +358,7 @@ export function AdminRules({ bk, reload, flash }: { bk: any; reload: () => void;
         {bk.instructors.map((i: any) => (
           <div className="bk-row" key={i.id}>
             <span className="av" style={{ background: insColor(i.color, i.id), width: 30, height: 30, borderRadius: "50%", display: "inline-grid", placeItems: "center", color: "#fff", fontWeight: 700 }}>{i.name?.[0]}</span>
-            <div className="m"><b>{i.name}{i.rating != null ? <span style={{ color: "#c9953c", fontWeight: 400 }}> {String(i.rating).replace(".", ",")} ★ <small className="mut">({i.ratings})</small></span> : null}</b><small>{i.role === "admin" ? "Yönetici" : "Eğitmen"} · {i.email}{i.active ? "" : " · onay bekliyor"}</small></div>
+            <div className="m"><b>{i.name}{i.rating != null ? <span style={{ color: "#c9953c", fontWeight: 400, whiteSpace: "nowrap" }}> {String(i.rating).replace(".", ",")} ★ ({i.ratings})</span> : null}</b><small>{i.role === "admin" ? "Yönetici" : "Eğitmen"} · {i.email}{i.active ? "" : " · onay bekliyor"}</small></div>
             {i.ratings ? <button className="n6-btn sm ghost" onClick={() => setIs(is === i.id ? 0 : i.id)}>Yorumlar</button> : null}
             <input type="color" aria-label={`${i.name} rengi`} defaultValue={insColor(i.color, i.id)} onChange={(e) => call("bkInstructorColor", { id: i.id, color: e.target.value }, "Renk kaydedildi")} style={{ width: 44, height: 36, border: 0, background: "none" }} />
           </div>

@@ -180,6 +180,7 @@ export function Progress({ userId, staff = false, admin = false }: { userId?: nu
     );
   }
 
+  const used = F.filter((f) => rows.some((r) => r.data?.[f.k] != null));
   const series = (k: string) => rows.filter((r) => r.data?.[k] != null).map((r) => ({ date: r.date, v: Number(r.data[k]) }));
   const empty = () => ({ date: todayIso(), data: Object.fromEntries(F.map((f) => [f.k, ""])), note: "" });
   return (
@@ -214,9 +215,9 @@ export function Progress({ userId, staff = false, admin = false }: { userId?: nu
       {rows.length > 0 && (
         <div className="n6-box n6-scroll">
           <table className="n6-tbl">
-            <thead><tr><th>Tarih</th>{F.map((f) => <th key={f.k}>{f.label}</th>)}<th>Not</th>{d.canEdit && <th />}</tr></thead>
+            <thead><tr><th>Tarih</th>{used.map((f) => <th key={f.k}>{f.label}{f.unit ? <small className="mut"> {f.unit}</small> : null}</th>)}<th>Not</th>{d.canEdit && <th />}</tr></thead>
             <tbody>{[...rows].reverse().map((r) => (
-              <tr key={r.id}><td>{fmtDate(r.date)}</td>{F.map((f) => <td key={f.k}>{r.data?.[f.k] ?? "—"}</td>)}<td>{r.note}{r.by_name ? <small className="mut"> · {r.by_name}</small> : null}</td>
+              <tr key={r.id}><td>{fmtDate(r.date)}</td>{used.map((f) => <td key={f.k}>{r.data?.[f.k] != null ? String(r.data[f.k]).replace(".", ",") : "—"}</td>)}<td>{r.note}{r.by_name ? <small className="mut"> · {r.by_name}</small> : null}</td>
                 {d.canEdit && <td style={{ whiteSpace: "nowrap" }}>
                   <button className="n6-btn sm ghost" onClick={() => setForm({ id: r.id, date: r.date, data: Object.fromEntries(F.map((f) => [f.k, r.data?.[f.k] != null ? String(r.data[f.k]) : ""])), note: r.note ?? "" })}><Icon n="edit" s={14} /></button>
                   <button className="n6-btn sm ghost" onClick={async () => { if (window.confirm("Bu ölçüm silinsin mi?")) { await api("progDel", { id: r.id }); void load(); } }}><Icon n="trash" s={14} /></button>
